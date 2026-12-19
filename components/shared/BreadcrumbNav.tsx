@@ -23,7 +23,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 export const BreadcrumbNav: React.FC = () => {
-  const breadcrumbs = useBreadcrumbs();
+  const { breadcrumbs } = useBreadcrumbs();
 
   if (breadcrumbs.length <= 1) return null;
 

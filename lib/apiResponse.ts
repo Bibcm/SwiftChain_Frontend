@@ -44,7 +44,7 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode | string;
   readonly status?: number;
   readonly fieldErrors: Record<string, string[]>;
-  readonly cause?: unknown;
+  override readonly cause?: unknown;
 
   constructor(
     message: string,
