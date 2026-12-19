@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { kycService } from '@/services/kycService';
 import { toApiError } from '@/lib/errorUtils';
+import { getKycFileError } from '@/lib/validation/kycFile';
 
 export interface UploadedFile {
   filename: string;
@@ -31,6 +32,12 @@ export function useKycUpload(): UseKycUploadReturn {
 
   const handleFileUpload = useCallback(
     async (file: File) => {
+      const problem = getKycFileError(file);
+      if (problem) {
+        setErrors([`${file.name} ${problem}`]);
+        return;
+      }
+
       setIsUploading(true);
       setUploadProgress(0);
       setErrors([]);
