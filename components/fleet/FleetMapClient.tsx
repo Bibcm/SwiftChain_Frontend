@@ -4,13 +4,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   MapContainer,
   TileLayer,
-  CircleMarker,
-  Tooltip,
-  useMapEvents,
+  useMap,
 } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { cellSizeForZoom, clusterDrivers } from './clustering';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+import { useDriverMarkerCluster } from '@/hooks/useDriverMarkerCluster';
 import { useRouteOptimization } from '@/hooks/useRouteOptimization';
 import { isValidCoordinate } from '@/lib/mapViewport';
 import type { Driver } from '@/types/fleet';
@@ -66,13 +66,6 @@ function pickCenter(
   return DEFAULT_CENTER;
 }
 
-function radiusFor(count: number): number {
-  if (count <= 1) return 8;
-  if (count < 5) return 12;
-  if (count < 15) return 18;
-  return 24;
-}
-
 /**
  * Finds the nearest valid waypoint drop zone index within `snapRadiusDegrees`
  * of the given geographic coordinate.
@@ -99,59 +92,10 @@ export function findNearestSnapIndex(
   return bestIndex;
 }
 
-/**
- * Renders one marker per cluster and re-buckets whenever the map zoom changes.
- *
- * Lives inside `MapContainer` because `useMapEvents` needs the Leaflet map from
- * context. Zooming out widens the clustering grid, so nearby drivers merge into
- * a single marker instead of overlapping pins.
- */
+/** Lives inside `MapContainer` so it can take the Leaflet map from context. */
 function DriverClusterLayer({ drivers }: { drivers: Driver[] }) {
-  const [zoomFromEvent, setZoomFromEvent] = useState<number | null>(null);
-
-  const map = useMapEvents({
-    zoomend: () => setZoomFromEvent(map.getZoom()),
-  });
-
-  // Before the first `zoomend` the map may already sit at a zoom other than
-  // INITIAL_ZOOM (a restored view, or `fitBounds`), so read the live value and
-  // let subsequent events take over.
-  const zoom = zoomFromEvent ?? map?.getZoom?.() ?? INITIAL_ZOOM;
-
-  const clusters = useMemo(
-    () => clusterDrivers(drivers, cellSizeForZoom(zoom)),
-    [drivers, zoom],
-  );
-
-  return (
-    <>
-      {clusters.map((cluster) => {
-        const count = cluster.drivers.length;
-        const isCluster = count > 1;
-        return (
-          <CircleMarker
-            key={cluster.id}
-            center={[cluster.lat, cluster.lng]}
-            radius={radiusFor(count)}
-            pathOptions={{
-              color: isCluster ? '#1d4ed8' : '#10b981',
-              fillColor: isCluster ? '#3b82f6' : '#34d399',
-              fillOpacity: 0.7,
-              weight: 2,
-            }}
-          >
-            <Tooltip direction="top" offset={[0, -4]} opacity={1}>
-              {isCluster ? (
-                <span>{count} drivers</span>
-              ) : (
-                <span>{cluster.drivers[0].name}</span>
-              )}
-            </Tooltip>
-          </CircleMarker>
-        );
-      })}
-    </>
-  );
+  useDriverMarkerCluster(useMap(), drivers);
+  return null;
 }
 
 interface WaypointDragDropLayerProps {
@@ -425,6 +369,7 @@ export default function FleetMapClient({
     <MapContainer
       center={center}
       zoom={INITIAL_ZOOM}
+      maxZoom={19}
       scrollWheelZoom
       style={{ height: '100%', width: '100%' }}
       aria-label="Fleet map"
