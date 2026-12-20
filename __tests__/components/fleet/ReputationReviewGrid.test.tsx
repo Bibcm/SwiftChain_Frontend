@@ -1,146 +1,136 @@
-﻿import { render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReputationReviewGrid } from '@/components/fleet/ReputationReviewGrid';
-import { useDriverReviews, type UseDriverReviewsResult } from '@/hooks/useDriverReviews';
 import {
-  applyReviewFilters,
-  driverReviewFixtures,
-} from '../../fixtures/driverReviewFixtures';
+  useReputationReviews,
+  type UseReputationReviewsResult,
+} from '@/hooks/useReputationReviews';
+import type { ReputationReview } from '@/types/reputationReview';
 
-jest.mock('@/hooks/useDriverReviews');
+jest.mock('@/hooks/useReputationReviews');
 
-const mockUseDriverReviews = useDriverReviews as jest.MockedFunction<typeof useDriverReviews>;
+const mockUseReputationReviews = useReputationReviews as jest.MockedFunction<
+  typeof useReputationReviews
+>;
 
-const fetchNextPage = jest.fn();
-const refetch = jest.fn();
+const reviews: ReputationReview[] = [
+  {
+    id: 'r1',
+    reviewerName: 'Ada Okafor',
+    reviewerAvatarUrl: null,
+    rating: 5,
+    feedback: 'Comment from Ada Okafor',
+    createdAt: '2026-10-02T10:00:00Z',
+    isOnChainVerified: true,
+    onChainTransactionHash: 'abc123',
+  },
+  {
+    id: 'r2',
+    reviewerName: 'Bola Ade',
+    reviewerAvatarUrl: null,
+    rating: 3,
+    feedback: 'Comment from Bola Ade',
+    createdAt: '2026-10-01T10:00:00Z',
+    isOnChainVerified: false,
+    onChainTransactionHash: null,
+  },
+];
 
-function result(overrides: Partial<UseDriverReviewsResult> = {}): UseDriverReviewsResult {
+type HookResult = ReturnType<typeof useReputationReviews>;
+
+function result(overrides: Partial<UseReputationReviewsResult> = {}): HookResult {
   return {
-    reviews: [],
+    reviews,
+    averageRating: 4,
+    totalCount: reviews.length,
     isLoading: false,
+    isFetching: false,
     error: null,
-    hasNextPage: false,
-    isFetchingNextPage: false,
-    fetchNextPage,
-    refetch,
     ...overrides,
   };
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockUseDriverReviews.mockImplementation((_driverId, filters) =>
-    result({ reviews: applyReviewFilters(driverReviewFixtures, filters) }),
-  );
+  mockUseReputationReviews.mockReturnValue(result());
 });
 
 describe('ReputationReviewGrid', () => {
   it('requests reviews for the driver with default filters', () => {
     render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(mockUseDriverReviews).toHaveBeenLastCalledWith('driver-1', {
-      minRating: null,
-      dateRange: 'all',
+    expect(mockUseReputationReviews).toHaveBeenLastCalledWith('driver-1', {
+      rating: 'all',
+      fromDate: undefined,
+      toDate: undefined,
       verifiedOnly: false,
-      sort: 'date_desc',
     });
   });
 
   it('renders a card for each review with its data', () => {
     render(<ReputationReviewGrid driverId="driver-1" />);
-    const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(driverReviewFixtures.length);
+    const cards = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(cards).toHaveLength(reviews.length);
+
     const first = within(cards[0]);
     expect(first.getByText('Ada Okafor')).toBeInTheDocument();
     expect(first.getByText('Comment from Ada Okafor')).toBeInTheDocument();
-    expect(first.getByLabelText('Rated 5 out of 5')).toBeInTheDocument();
-    expect(first.getByText('Verified')).toBeInTheDocument();
+    expect(first.getByLabelText('5 out of 5 stars')).toBeInTheDocument();
+    expect(first.getByText('On-chain')).toBeInTheDocument();
   });
 
-  it('narrows results with the rating filter', async () => {
+  it('shows the review count and average rating', () => {
+    render(<ReputationReviewGrid driverId="driver-1" />);
+    expect(screen.getByText(/2 reviews/)).toBeInTheDocument();
+    expect(screen.getByText(/4\.0 average/)).toBeInTheDocument();
+  });
+
+  it('passes the rating filter to the hook', async () => {
     const user = userEvent.setup();
     render(<ReputationReviewGrid driverId="driver-1" />);
-    await user.selectOptions(screen.getByLabelText('Minimum rating'), '5');
-    const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(2);
-    expect(screen.queryByText('Femi Yusuf')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Filter by rating'), '5');
+    expect(mockUseReputationReviews).toHaveBeenLastCalledWith(
+      'driver-1',
+      expect.objectContaining({ rating: 5 }),
+    );
   });
 
-  it('narrows results with the date filter', async () => {
+  it('passes the date range to the hook', async () => {
     const user = userEvent.setup();
     render(<ReputationReviewGrid driverId="driver-1" />);
-    await user.selectOptions(screen.getByLabelText('Date range'), '7d');
-    expect(screen.getAllByRole('article')).toHaveLength(3);
-    expect(screen.queryByText('Efe Obi')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('From date'), '2026-10-01');
+    await user.type(screen.getByLabelText('To date'), '2026-10-31');
+    expect(mockUseReputationReviews).toHaveBeenLastCalledWith(
+      'driver-1',
+      expect.objectContaining({ fromDate: '2026-10-01', toDate: '2026-10-31' }),
+    );
   });
 
-  it('sorts by highest and lowest rating', async () => {
-    const user = userEvent.setup();
-    render(<ReputationReviewGrid driverId="driver-1" />);
-    await user.selectOptions(screen.getByLabelText('Sort by'), 'rating_desc');
-    expect(within(screen.getAllByRole('article')[0]).getByText('Ada Okafor')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Sort by'), 'rating_asc');
-    expect(within(screen.getAllByRole('article')[0]).getByText('Femi Yusuf')).toBeInTheDocument();
-  });
-
-  it('sorts by newest and oldest date', async () => {
-    const user = userEvent.setup();
-    render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(within(screen.getAllByRole('article')[0]).getByText('Ada Okafor')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Sort by'), 'date_asc');
-    expect(within(screen.getAllByRole('article')[0]).getByText('Efe Obi')).toBeInTheDocument();
-  });
-
-  it('shows only verified reviews when verified-only is checked', async () => {
+  it('passes the verified-only filter to the hook', async () => {
     const user = userEvent.setup();
     render(<ReputationReviewGrid driverId="driver-1" />);
     await user.click(screen.getByLabelText('Verified only'));
-    const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(3);
-    cards.forEach((card) => expect(within(card).getByText('Verified')).toBeInTheDocument());
-  });
-
-  it('loads more results when Load more is clicked', async () => {
-    const user = userEvent.setup();
-    mockUseDriverReviews.mockReturnValue(
-      result({ reviews: driverReviewFixtures, hasNextPage: true }),
+    expect(mockUseReputationReviews).toHaveBeenLastCalledWith(
+      'driver-1',
+      expect.objectContaining({ verifiedOnly: true }),
     );
-    render(<ReputationReviewGrid driverId="driver-1" />);
-    await user.click(screen.getByRole('button', { name: 'Load more' }));
-    expect(fetchNextPage).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides Load more when there are no further pages', () => {
-    render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
-  });
-
-  it('disables the button while the next page is loading', () => {
-    mockUseDriverReviews.mockReturnValue(
-      result({ reviews: driverReviewFixtures, hasNextPage: true, isFetchingNextPage: true }),
-    );
-    render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(screen.getByRole('button', { name: 'Loading more...' })).toBeDisabled();
   });
 
   it('shows the empty state when there are no reviews', () => {
-    mockUseDriverReviews.mockReturnValue(result({ reviews: [] }));
+    mockUseReputationReviews.mockReturnValue(result({ reviews: [], totalCount: 0, averageRating: 0 }));
     render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(screen.getByText('No reviews match your filters.')).toBeInTheDocument();
-    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(screen.getByText('No reviews match the current filters.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('shows a loading state', () => {
-    mockUseDriverReviews.mockReturnValue(result({ isLoading: true }));
+    mockUseReputationReviews.mockReturnValue(result({ isLoading: true }));
     render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading reviews...');
+    expect(screen.getByText('Loading reviews…')).toBeInTheDocument();
   });
 
-  it('shows an error with a working retry', async () => {
-    const user = userEvent.setup();
-    mockUseDriverReviews.mockReturnValue(result({ error: 'Failed to load reviews' }));
+  it('shows the error message when loading fails', () => {
+    mockUseReputationReviews.mockReturnValue(result({ error: 'Failed to load reviews' }));
     render(<ReputationReviewGrid driverId="driver-1" />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load reviews');
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Failed to load reviews')).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { normalizeApiPath, track } from '@/lib/analytics';
+import { env } from '@/config/env';
 
 export const AUTH_REQUIRED_EVENT = 'swiftchain:auth-required';
 
@@ -29,7 +30,7 @@ function notifyAuthRequired() {
  * Backend must set: Set-Cookie: authToken=<jwt>; HttpOnly; Secure; SameSite=Strict
  */
 const httpClient: AxiosInstance = axios.create?.({
-  baseURL: env.apiUrl,
+  baseURL: process.env.NEXT_PUBLIC_API_URL ?? '',
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // Send cookies with all requests
 }) || axios;

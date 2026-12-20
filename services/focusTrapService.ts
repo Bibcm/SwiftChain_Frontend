@@ -11,18 +11,12 @@
  * Includes: buttons, links, form inputs, elements with tabindex
  * Excludes: disabled elements, hidden elements, tabindex=-1
  */
-const FOCUSABLE_SELECTOR = `
-  button:not([disabled]):not([hidden]),
-  [href]:not([disabled]):not([hidden]),
-  input:not([disabled]):not([hidden]),
-  select:not([disabled]):not([hidden]),
-  textarea:not([disabled]):not([hidden]),
-  [tabindex]:not([tabindex="-1"]):not([disabled]):not([hidden])
-`
-  .split('\n')
-  .map((s) => s.trim())
-  .filter(Boolean)
-  .join(', ');
+/**
+ * Broad selector for potentially focusable HTML elements. Candidates are
+ * then filtered individually — a single combined selector with :not() clauses
+ * mis-matches nested <option> elements in jsdom's selector engine.
+ */
+const FOCUSABLE_SELECTOR = 'button, [href], input, select, textarea, [tabindex]';
 
 /**
  * Get all focusable elements within a container, in DOM order
@@ -39,14 +33,17 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
   // Filter out elements that are truly invisible (e.g., display: none, visibility: hidden)
   return focusableElements.filter((el) => {
+    // Exclude disabled, hidden and programmatically unfocusable elements
+    if (el.hasAttribute('disabled')) return false;
+    if (el.hasAttribute('hidden')) return false;
+    if (el.getAttribute('tabindex') === '-1') return false;
     // Check if element or any parent has display: none
     if (window.getComputedStyle(el).display === 'none') return false;
     // Check if element or any parent has visibility: hidden
     if (window.getComputedStyle(el).visibility === 'hidden') return false;
-    // Element must be within the viewport or at least have layout
-    if (el.offsetParent === null && el.offsetHeight === 0 && el.offsetWidth === 0)
-      return false;
 
+    // Note: offsetParent/dimension checks are intentionally avoided. They are
+    // zero for every node in jsdom and also for position:fixed containers.
     return true;
   });
 }

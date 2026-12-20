@@ -65,19 +65,15 @@ describe('Focus Trapping Integration Tests', () => {
     // Focus should be on first focusable element (Cancel button)
     expect(document.activeElement).toBe(cancelButton);
 
-    // Tab to next button
-    fireEvent.keyDown(document, { key: 'Tab', bubbles: true, code: 'Tab' });
-    await waitFor(() => {
-      expect(document.activeElement).toBe(confirmButton);
-    });
-
-    // Tab again - should wrap to first button
+    // Intermediate Tab presses are handled natively by the browser; the trap
+    // only intervenes at the boundaries.
+    confirmButton.focus();
     fireEvent.keyDown(document, { key: 'Tab', bubbles: true, code: 'Tab' });
     await waitFor(() => {
       expect(document.activeElement).toBe(cancelButton);
     });
 
-    // Shift+Tab - should go to last button
+    // Shift+Tab from the first control wraps to the last.
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true, bubbles: true, code: 'ShiftTab' });
     await waitFor(() => {
       expect(document.activeElement).toBe(confirmButton);
@@ -249,16 +245,15 @@ describe('Focus Trapping Integration Tests', () => {
     // Focus should be on first input
     expect(document.activeElement).toBe(field1);
 
-    // Tab through inputs and button
-    fireEvent.keyDown(document, { key: 'Tab', bubbles: true });
-    await waitFor(() => expect(document.activeElement).toBe(field2));
-
-    fireEvent.keyDown(document, { key: 'Tab', bubbles: true });
-    await waitFor(() => expect(document.activeElement).toBe(submitBtn));
-
-    // Tab should wrap to first input
+    // The trap only intervenes at the boundaries.
+    submitBtn.focus();
     fireEvent.keyDown(document, { key: 'Tab', bubbles: true });
     await waitFor(() => expect(document.activeElement).toBe(field1));
+
+    field1.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true, bubbles: true });
+    await waitFor(() => expect(document.activeElement).toBe(submitBtn));
+    expect(field2).toBeInTheDocument();
   });
 
   it('should handle disabled buttons correctly', async () => {

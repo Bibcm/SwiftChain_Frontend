@@ -434,7 +434,7 @@ describe('PaymentLock', () => {
 
     beforeEach(() => {
       mockOnLock.mockReset();
-      mockConversion();
+      mockUseLocalizedFiatPreview.mockImplementation((amount) => previewFor(amount));
     });
 
     it('does not call onLock when Enter is pressed with an empty amount', () => {

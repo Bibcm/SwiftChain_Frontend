@@ -12,6 +12,9 @@ import httpClient from '@/lib/httpClient';
 jest.mock('@/lib/httpClient', () => ({
   __esModule: true,
   default: { post: jest.fn(), get: jest.fn() },
+  isAxiosError: (payload: unknown) =>
+    typeof payload === 'object' && payload !== null && 'isAxiosError' in payload,
+  isCancel: () => false,
 }));
 
 const mockPush = jest.fn();

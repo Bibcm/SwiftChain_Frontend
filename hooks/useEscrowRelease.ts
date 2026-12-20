@@ -37,8 +37,9 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
     try {
       const details = await escrowService.getEscrowDetails(escrowId);
       setEscrowDetails(details);
-    } catch {
+    } catch (err) {
       toast.error('Unable to fetch escrow details. Please try again.');
+      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -91,6 +92,7 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
             ? err.message
             : 'Transaction failed or was rejected. Please try again.';
         toast.error(message);
+        throw err;
       }
     },
     []
@@ -99,6 +101,7 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
   const reset = useCallback(() => {
     setStep('idle');
     setTransactionHash(null);
+    setEscrowDetails(null);
   }, []);
 
   return {

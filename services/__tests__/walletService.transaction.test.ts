@@ -225,7 +225,7 @@ describe('walletService - Transaction Polling', () => {
       // Verify that existing methods are still callable
       expect(typeof walletService.connect).toBe('function');
       expect(typeof walletService.disconnect).toBe('function');
-      expect(typeof walletService.getBalance).toBe('function');
+      expect(typeof walletService.fetchBalance).toBe('function');
       expect(typeof walletService.getTransactionStatus).toBe('function');
     });
   });

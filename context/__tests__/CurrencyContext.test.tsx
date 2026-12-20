@@ -13,6 +13,19 @@ jest.mock('@/services/currencyService', () => ({
   currencyService: { getRates: jest.fn() },
 }));
 
+jest.mock('@/services/currencyRateService', () => ({
+  currencyRateService: {
+    getSupportedCurrencies: jest
+      .fn()
+      .mockResolvedValue([
+        { code: 'USD', name: 'US Dollar' },
+        { code: 'NGN', name: 'Nigerian Naira' },
+        { code: 'EUR', name: 'Euro' },
+        { code: 'GBP', name: 'Pound Sterling' },
+      ]),
+  },
+}));
+
 const mockedGetRates = currencyService.getRates as jest.MockedFunction<
   typeof currencyService.getRates
 >;

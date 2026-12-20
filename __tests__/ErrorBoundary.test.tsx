@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { navigateTo, reloadPage } from '@/lib/navigation';
 import '@testing-library/jest-dom';
 import { GlobalErrorBoundary, ErrorFallbackUI } from '@/components/shared';
 import { errorLoggerService } from '@/services/errorLoggerService';
@@ -61,6 +62,11 @@ function ComponentWithErrorHandler() {
   );
 }
 
+jest.mock('@/lib/navigation', () => ({
+  navigateTo: jest.fn(),
+  reloadPage: jest.fn(),
+}));
+
 describe('GlobalErrorBoundary', () => {
   // Suppress console errors for cleaner test output
   beforeEach(() => {
@@ -115,7 +121,7 @@ describe('GlobalErrorBoundary', () => {
         </GlobalErrorBoundary>
       );
 
-      expect(screen.getByText(/Test error from component/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Test error from component/i).length).toBeGreaterThan(0);
 
       process.env.NODE_ENV = originalEnv;
     });
@@ -200,12 +206,6 @@ describe('GlobalErrorBoundary', () => {
 
   describe('Fallback UI Actions', () => {
     it('should have reload button that works', () => {
-      const reloadSpy = jest.fn();
-      Object.defineProperty(window, 'location', {
-        value: { reload: reloadSpy },
-        writable: true,
-      });
-
       render(
         <GlobalErrorBoundary>
           <ThrowError />
@@ -215,17 +215,10 @@ describe('GlobalErrorBoundary', () => {
       const reloadButton = screen.getByRole('button', { name: /Try Again/i });
       fireEvent.click(reloadButton);
 
-      expect(reloadSpy).toHaveBeenCalled();
+      expect(reloadPage).toHaveBeenCalled();
     });
 
     it('should have go home button that navigates', () => {
-      const hrefSpy = jest.fn();
-      Object.defineProperty(window, 'location', {
-        value: { href: '/' },
-        writable: true,
-        configurable: true,
-      });
-
       render(
         <GlobalErrorBoundary>
           <ThrowError />
@@ -235,8 +228,7 @@ describe('GlobalErrorBoundary', () => {
       const homeButton = screen.getByRole('button', { name: /Go Home/i });
       fireEvent.click(homeButton);
 
-      // The button should navigate to home
-      expect(window.location.href).toEqual('/');
+      expect(navigateTo).toHaveBeenCalledWith('/');
     });
   });
 

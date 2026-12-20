@@ -99,7 +99,11 @@ export function useFocusTrap({
       if (firstFocusable) {
         focusElement(firstFocusable, false);
       } else {
-        // If no focusable children, focus the container itself
+        // If no focusable children, focus the container itself. A plain div is
+        // not focusable, so make it programmatically focusable first.
+        if (!container.hasAttribute('tabindex')) {
+          container.setAttribute('tabindex', '-1');
+        }
         container.focus();
       }
     }
