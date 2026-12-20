@@ -5,8 +5,11 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { normalizeApiPath, track } from '@/lib/analytics';
+import { TOKEN_KEY } from '@/lib/auth-token';
 
 export const AUTH_REQUIRED_EVENT = 'swiftchain:auth-required';
+
+const MUTATION_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
 function notifyAuthRequired() {
   if (typeof window === 'undefined') return;
@@ -25,10 +28,7 @@ function notifyAuthRequired() {
  */
 const httpClient: AxiosInstance = axios.create?.({
   baseURL: env.apiUrl,
-  headers: { 'Content-Type': 'application/json' },
 }) || axios;
-
-httpClient.defaults.headers.common['Content-Type'] = 'application/json';
 
 // Jest's automatic Axios mock does not provide interceptor managers. Guarding
 // their registration keeps services easy to unit test while production always
@@ -36,8 +36,15 @@ httpClient.defaults.headers.common['Content-Type'] = 'application/json';
 if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
   httpClient.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
+      const method = (config.method ?? 'get').toLowerCase();
+      if (MUTATION_METHODS.has(method)) {
+        config.headers['Content-Type'] = 'application/json';
+      } else {
+        delete config.headers['Content-Type'];
+      }
+
       if (typeof window !== 'undefined') {
-        const token = localStorage.getItem('authToken');
+        const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
@@ -60,7 +67,7 @@ if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
       }
 
       if (error.response?.status === 401 && typeof window !== 'undefined') {
-        localStorage.removeItem('authToken');
+        localStorage.removeItem(TOKEN_KEY);
         notifyAuthRequired();
       }
 
