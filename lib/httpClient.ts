@@ -5,9 +5,11 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { normalizeApiPath, track } from '@/lib/analytics';
-import { env } from '@/config/env';
+import { TOKEN_KEY } from '@/lib/auth-token';
 
 export const AUTH_REQUIRED_EVENT = 'swiftchain:auth-required';
+
+const MUTATION_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
 function notifyAuthRequired() {
   if (typeof window === 'undefined') return;
@@ -30,13 +32,8 @@ function notifyAuthRequired() {
  * Backend must set: Set-Cookie: authToken=<jwt>; HttpOnly; Secure; SameSite=Strict
  */
 const httpClient: AxiosInstance = axios.create?.({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? '',
-  headers: { 'Content-Type': 'application/json' },
-  withCredentials: true, // Send cookies with all requests
+  baseURL: env.apiUrl,
 }) || axios;
-
-httpClient.defaults.headers.common['Content-Type'] = 'application/json';
-httpClient.defaults.withCredentials = true; // Ensure credentials sent with requests
 
 // Jest's automatic Axios mock does not provide interceptor managers. Guarding
 // their registration keeps services easy to unit test while production always
@@ -47,8 +44,20 @@ if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
   // withCredentials is true.
   httpClient.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
-      // Authorization header is NOT set here anymore.
-      // Backend's httpOnly cookie is sent automatically by the browser.
+      const method = (config.method ?? 'get').toLowerCase();
+      if (MUTATION_METHODS.has(method)) {
+        config.headers['Content-Type'] = 'application/json';
+      } else {
+        delete config.headers['Content-Type'];
+      }
+
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      }
+
       return config;
     },
     (error: AxiosError) => Promise.reject(error),
@@ -68,6 +77,7 @@ if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
       // 401 Unauthorized: Backend cleared the httpOnly cookie.
       // Frontend session is cleared by notifying listeners.
       if (error.response?.status === 401 && typeof window !== 'undefined') {
+        localStorage.removeItem(TOKEN_KEY);
         notifyAuthRequired();
       }
 
