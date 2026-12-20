@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -36,7 +36,7 @@ export const contactFormSchema = z.object({
 export type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 export interface UseContactFormReturn {
-  form: ReturnType<typeof useForm<ContactFormValues>>;
+  form: UseFormReturn<ContactFormValues>;
   isSubmitting: boolean;
   isSuccess: boolean;
   ticketId: string | null;
@@ -69,6 +69,7 @@ export function useContactForm(): UseContactFormReturn {
       category: undefined,
       message: '',
     },
+    mode: 'onSubmit',
   });
 
   const handleAttachmentChange = useCallback((file: File | null) => {

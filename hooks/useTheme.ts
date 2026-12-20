@@ -15,11 +15,15 @@ import { themeService, type ThemePreference } from '@/services/themeService';
  *   ThemeToggle (component) → useTheme (hook) → themeService (service)
  */
 export function useTheme() {
-  const { theme, resolvedTheme, setTheme } = useNextTheme();
+  const { theme, resolvedTheme, setTheme, forcedTheme } = useNextTheme();
 
   // On load, prefer a stored local override; otherwise fall back to the
-  // authoritative backend preference.
+  // authoritative backend preference. A forced theme always wins.
   useEffect(() => {
+    if (forcedTheme) {
+      return;
+    }
+
     const storedPreference = themeService.getStoredThemePreference();
     if (storedPreference) {
       setTheme(storedPreference);
@@ -41,9 +45,14 @@ export function useTheme() {
     return () => {
       cancelled = true;
     };
-  }, [setTheme]);
+  }, [forcedTheme, setTheme]);
 
   const toggleTheme = useCallback(async () => {
+    // Respect a forced theme: the toggle is a no-op while it is active.
+    if (forcedTheme) {
+      return;
+    }
+
     const nextTheme: ThemePreference =
       resolvedTheme === 'dark' ? 'light' : 'dark';
 
@@ -54,7 +63,14 @@ export function useTheme() {
     } catch {
       // Persistence failures must not break the UI toggle.
     }
-  }, [resolvedTheme, setTheme]);
+  }, [forcedTheme, resolvedTheme, setTheme]);
 
-  return { theme, resolvedTheme, setTheme, toggleTheme } as const;
+  return {
+    theme,
+    resolvedTheme,
+    setTheme,
+    toggleTheme,
+    forcedTheme,
+    isForced: Boolean(forcedTheme),
+  } as const;
 }

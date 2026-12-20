@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertCircle, Check, Loader, Shield, ShieldOff } from 'lucide-react';
+import { CircleAlert, Check, LoaderCircle, Shield, ShieldOff } from 'lucide-react';
 import { useEscrowCheckout } from '@/hooks/useEscrowCheckout';
 import { formatXlm } from '@/services/insuranceService';
 import type { EscrowCheckoutReceipt, InsurancePlan } from '@/types/insurance';
@@ -157,7 +157,7 @@ export function EscrowInsuranceCheckout({
             role="alert"
             className="mb-4 flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
           >
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
             {paymentError}
           </p>
         )}
@@ -179,7 +179,7 @@ export function EscrowInsuranceCheckout({
           >
             {isPaying ? (
               <span className="flex items-center justify-center gap-2">
-                <Loader className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" />
                 Processing payment
               </span>
             ) : (
@@ -208,7 +208,7 @@ export function EscrowInsuranceCheckout({
 
       {isLoadingPlans && (
         <p role="status" className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-          <Loader className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" />
           Loading insurance plans
         </p>
       )}
@@ -219,7 +219,7 @@ export function EscrowInsuranceCheckout({
             role="alert"
             className="mb-3 flex items-start gap-2 text-sm text-red-600 dark:text-red-400"
           >
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
             {plansError}
           </p>
           <button

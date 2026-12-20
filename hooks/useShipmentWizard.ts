@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldPath } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
@@ -52,7 +52,7 @@ export const SHIPMENT_WIZARD_STEPS = [
   { id: 'payment', label: 'Payment' },
 ] as const;
 
-const STEP_FIELDS: ReadonlyArray<ReadonlyArray<keyof ShipmentWizardValues>> = [
+const STEP_FIELDS: ReadonlyArray<ReadonlyArray<FieldPath<ShipmentWizardValues>>> = [
   [
     'senderName',
     'pickupAddress',
@@ -95,9 +95,10 @@ export function useShipmentWizard() {
   });
 
   const next = async () => {
-    const isCurrentStepValid = await form.trigger(STEP_FIELDS[step], {
-      shouldFocus: true,
-    });
+    const isCurrentStepValid = await form.trigger(
+      [...STEP_FIELDS[step]],
+      { shouldFocus: true },
+    );
     if (isCurrentStepValid && step < 2) {
       setStep((current) => (current + 1) as ShipmentWizardStep);
     }
