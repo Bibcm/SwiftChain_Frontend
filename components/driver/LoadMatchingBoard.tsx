@@ -98,6 +98,9 @@ export function LoadMatchingBoard() {
     bidsByContractId,
     isLoadingContracts,
     contractsError,
+    isRefreshError,
+    autoRefresh,
+    setAutoRefresh,
     filters,
     setFilters,
     submitBid,
@@ -193,7 +196,31 @@ export function LoadMatchingBoard() {
           }
           className="w-24 rounded-md border border-gray-300 px-2 py-1 text-sm"
         />
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoRefresh}
+          onClick={() => setAutoRefresh((enabled) => !enabled)}
+          className="ml-auto flex items-center gap-2 text-sm text-gray-700"
+        >
+          <span
+            aria-hidden
+            className={`relative h-5 w-9 rounded-full transition-colors ${autoRefresh ? 'bg-blue-600' : 'bg-gray-300'}`}
+          >
+            <span
+              className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${autoRefresh ? 'translate-x-4' : ''}`}
+            />
+          </span>
+          Auto-refresh (30s)
+        </button>
       </div>
+
+      {isRefreshError && (
+        <p role="status" className="text-sm text-amber-700">
+          Could not refresh loads. Showing the last results.
+        </p>
+      )}
 
       {contracts.length === 0 ? (
         <div className="rounded-md border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
