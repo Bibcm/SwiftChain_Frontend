@@ -5,9 +5,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { kycService } from '@/services/kycService';
+import { getKycFileError } from '@/lib/validation/kycFile';
 
-export const KYC_MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-export const KYC_ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+export { KYC_ALLOWED_TYPES, KYC_MAX_FILE_SIZE } from '@/lib/validation/kycFile';
 
 export type KycFieldName =
   | 'licenseFront'
@@ -20,11 +20,10 @@ const fileField = (label: string) =>
     .custom<File>((v) => typeof File !== 'undefined' && v instanceof File, {
       message: `${label} is required`,
     })
-    .refine((f) => !(f instanceof File) || f.size <= KYC_MAX_FILE_SIZE, {
-      message: `${label} must not exceed 5MB`,
-    })
-    .refine((f) => !(f instanceof File) || KYC_ALLOWED_TYPES.includes(f.type), {
-      message: `${label} must be PDF, JPG, or PNG`,
+    .superRefine((file, ctx) => {
+      if (!(file instanceof File)) return;
+      const problem = getKycFileError(file);
+      if (problem) ctx.addIssue({ code: 'custom', message: `${label} ${problem}` });
     });
 
 const schema = z.object({

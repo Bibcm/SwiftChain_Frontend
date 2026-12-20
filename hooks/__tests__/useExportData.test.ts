@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useExportData } from '@/hooks/useExportData';
 import { exportDataService } from '@/services/exportDataService';
 
@@ -26,7 +26,9 @@ describe('useExportData', () => {
 
     const { result } = renderHook(() => useExportData());
 
-    result.current.exportAndDownload();
+    await act(async () => {
+      await result.current.exportAndDownload();
+    });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -45,7 +47,9 @@ describe('useExportData', () => {
 
     const { result } = renderHook(() => useExportData());
 
-    result.current.exportAndDownload();
+    await act(async () => {
+      await result.current.exportAndDownload();
+    });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -62,13 +66,17 @@ describe('useExportData', () => {
 
     const { result } = renderHook(() => useExportData());
 
-    result.current.exportAndDownload();
+    await act(async () => {
+      await result.current.exportAndDownload();
+    });
 
     await waitFor(() => {
       expect(result.current.error).toBe('Export failed');
     });
 
-    result.current.clearError();
+    act(() => {
+      result.current.clearError();
+    });
 
     expect(result.current.error).toBeNull();
   });

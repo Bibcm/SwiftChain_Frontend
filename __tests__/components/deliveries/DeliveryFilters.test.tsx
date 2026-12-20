@@ -133,7 +133,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       );
 
       const sortDropdown = screen.getByLabelText('Sort by date');
-      await user.selectOption(sortDropdown, 'date-desc');
+      await user.selectOptions(sortDropdown, 'date-desc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith('date-desc');
       expect(mockCallbacks.onSortChange).toHaveBeenCalledTimes(1);
@@ -152,7 +152,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       );
 
       const sortDropdown = screen.getByLabelText('Sort by date');
-      await user.selectOption(sortDropdown, 'date-asc');
+      await user.selectOptions(sortDropdown, 'date-asc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith('date-asc');
       expect(mockCallbacks.onSortChange).toHaveBeenCalledTimes(1);
@@ -171,7 +171,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       );
 
       const sortDropdown = screen.getByLabelText('Sort by date');
-      await user.selectOption(sortDropdown, 'No Sort');
+      await user.selectOptions(sortDropdown, 'No Sort');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith(undefined);
     });
@@ -192,7 +192,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       expect(sortDropdown).toHaveDisplayValue('Newest First');
 
       // Switch to Oldest First
-      await user.selectOption(sortDropdown, 'date-asc');
+      await user.selectOptions(sortDropdown, 'date-asc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith('date-asc');
 
@@ -224,7 +224,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       );
 
       const sortDropdown = screen.getByLabelText('Sort by date');
-      await user.selectOption(sortDropdown, 'date-desc');
+      await user.selectOptions(sortDropdown, 'date-desc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith('date-desc');
 
@@ -261,7 +261,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       );
 
       const sortDropdown = screen.getByLabelText('Sort by date');
-      await user.selectOption(sortDropdown, 'date-desc');
+      await user.selectOptions(sortDropdown, 'date-desc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith('date-desc');
       expect(mockCallbacks.onSearchChange).not.toHaveBeenCalled();
@@ -280,7 +280,7 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       );
 
       const sortDropdown = screen.getByLabelText('Sort by date');
-      await user.selectOption(sortDropdown, 'date-asc');
+      await user.selectOptions(sortDropdown, 'date-asc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledWith('date-asc');
       expect(mockCallbacks.onStatusChange).not.toHaveBeenCalled();
@@ -487,9 +487,9 @@ describe('Component: DeliveryFilters - Sorting Dropdown Tests', () => {
       const sortDropdown = screen.getByLabelText('Sort by date');
 
       // Rapid changes
-      await user.selectOption(sortDropdown, 'date-desc');
-      await user.selectOption(sortDropdown, 'date-asc');
-      await user.selectOption(sortDropdown, 'date-desc');
+      await user.selectOptions(sortDropdown, 'date-desc');
+      await user.selectOptions(sortDropdown, 'date-asc');
+      await user.selectOptions(sortDropdown, 'date-desc');
 
       expect(mockCallbacks.onSortChange).toHaveBeenCalledTimes(3);
       expect(mockCallbacks.onSortChange).toHaveBeenNthCalledWith(1, 'date-desc');

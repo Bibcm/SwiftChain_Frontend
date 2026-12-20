@@ -96,6 +96,12 @@ export function useDisputeForm(): UseDisputeFormReturn {
 
         const response = await escrowService.openDispute(params);
 
+        // The backend may report a business failure inside a 200 response.
+        const failure = response as unknown as { success?: boolean; message?: string };
+        if (failure.success === false) {
+          throw new Error(failure.message ?? 'Failed to open dispute');
+        }
+
         toast.success(
           `Dispute opened successfully! Dispute ID: ${response.disputeId}`
         );

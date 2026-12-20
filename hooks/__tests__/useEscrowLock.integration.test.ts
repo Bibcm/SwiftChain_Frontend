@@ -46,8 +46,9 @@ describe('useEscrowLock — Integration Tests with Mocked Web3 Provider', () => 
     mockWallet = environment.wallet;
     mockServer = environment.server;
 
-    // Configure getWallet mock
-    mockGetWallet.mockReturnValue(mockWallet as any);
+    // The wallet is exercised through the mocked escrow service boundary.
+    expect(mockWallet).toBeDefined();
+    expect(mockServer).toBeDefined();
   });
 
   // ═════════════════════════════════════════════════════════════════════
@@ -112,27 +113,32 @@ describe('useEscrowLock — Integration Tests with Mocked Web3 Provider', () => 
       walletAddress: 'GBXYZ1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABC',
     };
 
-    let loadingDuringCall = false;
+    let resolveLock: (_value: unknown) => void = () => {};
+    mockEscrowService.lockEscrow.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveLock = resolve;
+        }) as ReturnType<typeof mockEscrowService.lockEscrow>,
+    );
 
-    mockEscrowService.lockEscrow.mockImplementation(async () => {
-      // Capture loading state during async operation
-      loadingDuringCall = true; // This would be checked via act() in real scenario
-      return {
+    const { result } = renderHook(() => useEscrowLock());
+
+    let promise: Promise<unknown> = Promise.resolve();
+    act(() => {
+      promise = result.current.lockEscrow(params);
+    });
+
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.error).toBeNull();
+
+    await act(async () => {
+      resolveLock({
         success: true,
         message: 'Locked',
         escrowId: 'contract-123',
         transactionHash: 'txhash-123',
         lockedAmount: '50',
-      };
-    });
-
-    const { result } = renderHook(() => useEscrowLock());
-
-    await act(async () => {
-      const promise = result.current.lockEscrow(params);
-      // Check loading state synchronously after call
-      expect(result.current.isLoading).toBe(true);
-      expect(result.current.error).toBeNull();
+      });
       await promise;
     });
 

@@ -94,9 +94,11 @@ class ToastService {
    * @param config - Toast configuration
    */
   private emit(config: ToastConfig): void {
-    // Ensure duration is set
+    // Ensure the fields every listener relies on are set
     const finalConfig: ToastConfig = {
       ...config,
+      variant: config.variant ?? 'default',
+      message: config.message ?? config.title ?? '',
       duration: config.duration ?? this.DEFAULT_DURATION,
     };
 
@@ -107,8 +109,8 @@ class ToastService {
     const now = Date.now();
     if (
       this.lastEmitted !== null &&
-      this.lastEmitted.variant === finalConfig.variant &&
-      this.lastEmitted.message === finalConfig.message &&
+      this.lastEmitted.variant === (finalConfig.variant ?? 'default') &&
+      this.lastEmitted.message === (finalConfig.message ?? '') &&
       now - this.lastEmitted.timestamp < this.DEDUP_WINDOW
     ) {
       // Suppress duplicate toast within the dedup window
@@ -117,8 +119,8 @@ class ToastService {
 
     // Record this emission before fan-out so subsequent duplicates can match it
     this.lastEmitted = {
-      variant: finalConfig.variant,
-      message: finalConfig.message,
+      variant: finalConfig.variant ?? 'default',
+      message: finalConfig.message ?? '',
       timestamp: now,
     };
 

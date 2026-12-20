@@ -130,7 +130,6 @@ describe('OfflineBanner with the real useOffline hook', () => {
     (mockedNetworkService.checkConnectivity as jest.Mock).mockResolvedValue(
       true
     );
-    mockedUseOffline.mockImplementation(() => realUseOffline());
   });
 
   afterEach(() => {
@@ -165,7 +164,7 @@ describe('OfflineBanner with the real useOffline hook', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/back online!/i);
   });
 
-  it('keeps the "Back Online!" success state for 2 seconds, then fully unmounts the banner', async () => {
+  it('keeps the "Back Online!" success state for 1 second, then fully unmounts the banner', async () => {
     const { container } = render(<OfflineBanner />);
 
     act(() => {
@@ -179,13 +178,13 @@ describe('OfflineBanner with the real useOffline hook', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(/back online!/i);
 
-    // Still visible just before the 2-second mark...
+    // Still visible just before the 1-second mark...
     act(() => {
-      jest.advanceTimersByTime(1999);
+      jest.advanceTimersByTime(999);
     });
     expect(screen.getByRole('status')).toHaveTextContent(/back online!/i);
 
-    // ...and gone once the 2 seconds elapse.
+    // ...and gone once the second elapses.
     act(() => {
       jest.advanceTimersByTime(1);
     });

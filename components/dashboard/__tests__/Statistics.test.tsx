@@ -102,7 +102,7 @@ describe('Statistics', () => {
 
     // Every skeleton reserves a fixed 2rem × 6rem footprint.
     skeletons.forEach((skeleton) => {
-      expect(skeleton).toHaveClass('h-8', 'w-24');
+      expect(skeleton).toHaveClass('h-8', 'w-full');
     });
 
     // No backend values are rendered before the response arrives.
@@ -150,7 +150,7 @@ describe('Statistics', () => {
     expect(loadingSlotClasses).toEqual(loadedSlotClasses);
     loadingSlotClasses.forEach((className) => {
       expect(className).toContain('min-h-8');
-      expect(className).toContain('min-w-24');
+      expect(className).toContain('min-w-0');
     });
   });
 

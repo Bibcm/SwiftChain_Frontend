@@ -28,25 +28,21 @@ const API_TO_STORE_ROLE: Record<string, UserRole> = {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 function readToken(): string | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage.getItem('authToken') : null;
-  } catch {
-    return null;
-  }
+  // Token is NOT stored in localStorage anymore (XSS vulnerability).
+  // Session is verified via /auth/me endpoint on mount.
+  return null;
 }
 
 function discardToken(): void {
-  try {
-    window.localStorage.removeItem('authToken');
-  } catch {
-    // Storage unavailable; nothing to discard.
-  }
-  document.cookie = 'authToken=; Max-Age=0; path=/';
+  // Token is managed by backend httpOnly cookie.
+  // Backend clears it via Set-Cookie with Max-Age=0 on logout.
+  // Frontend does not need to remove it.
 }
 
 /**
- * Verifies the stored auth token once on mount and exposes the resulting
- * session (user, role, loading state) to the whole app.
+ * Verifies the backend session on mount by calling GET /auth/me.
+ * This endpoint uses the httpOnly cookie (automatically sent by browser)
+ * to verify the user's session. The token itself is never exposed to JavaScript.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
@@ -58,13 +54,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    if (!readToken()) {
-      // No token to verify; initial state must be resolved after mount to stay SSR-safe.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsLoading(false);
-      return;
-    }
-
+    // Always attempt to verify session on mount.
+    // The backend will check the httpOnly cookie and respond accordingly.
     authApiService
       .getCurrentUser()
       .then((res) => {
@@ -78,6 +69,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (cancelled) return;
+        // Backend returned 401 or error - no valid session.
         discardToken();
         clearUser();
       })

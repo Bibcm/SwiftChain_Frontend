@@ -25,6 +25,11 @@ function notifyAuthRequired() {
  * The application's single HTTP client. Services should import this module
  * instead of importing Axios directly so cross-cutting HTTP behaviour remains
  * consistent.
+ *
+ * Security: This client is configured with `withCredentials: true` to automatically
+ * send httpOnly cookies (set by the backend) with same-origin requests.
+ * The authToken is NO LONGER stored in localStorage (XSS vulnerability).
+ * Backend must set: Set-Cookie: authToken=<jwt>; HttpOnly; Secure; SameSite=Strict
  */
 const httpClient: AxiosInstance = axios.create?.({
   baseURL: env.apiUrl,
@@ -34,6 +39,9 @@ const httpClient: AxiosInstance = axios.create?.({
 // their registration keeps services easy to unit test while production always
 // receives the complete pipeline.
 if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
+  // Request interceptor: NO LONGER manually adds authToken from localStorage.
+  // The browser automatically sends httpOnly cookies with all requests when
+  // withCredentials is true.
   httpClient.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
       const method = (config.method ?? 'get').toLowerCase();
@@ -66,6 +74,8 @@ if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
         });
       }
 
+      // 401 Unauthorized: Backend cleared the httpOnly cookie.
+      // Frontend session is cleared by notifying listeners.
       if (error.response?.status === 401 && typeof window !== 'undefined') {
         localStorage.removeItem(TOKEN_KEY);
         notifyAuthRequired();

@@ -5,29 +5,22 @@
  * out, re-clustering when driver telemetry arrives, and the empty/degenerate
  * data paths.
  *
- * Leaflet is mocked wholesale - jsdom has no layout engine, so the real
- * MapContainer cannot mount. The stubs expose the props the component passes
- * down (center, radius, colour) as data attributes so the assertions describe
- * what a fleet manager would see on the map.
+ * React-Leaflet is mocked, but Leaflet and the marker cluster plugin are real,
+ * so the assertions describe the markers that are actually on the map.
  */
 
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
+import type L from 'leaflet';
 import FleetMapClient from '@/components/fleet/FleetMapClient';
-import { cellSizeForZoom } from '@/components/fleet/clustering';
+import {
+  clusterCounts,
+  createTestMap,
+  driverMarkerNames,
+  driverMarkerPositions,
+} from '@/__tests__/__mocks__/leafletTestMap';
 import type { Driver } from '@/types/fleet';
 
-// Captured across renders so tests can drive Leaflet's `zoomend` event.
-const mockMapState = { zoom: 6 };
-let mockZoomHandler: (() => void) | undefined;
-
-jest.mock('leaflet/dist/leaflet.css', () => ({}));
-
-jest.mock('leaflet', () => ({
-  __esModule: true,
-  default: {
-    Icon: { Default: { prototype: { _getIconUrl: () => 'icon.png' } } },
-  },
-}));
+let mockMap: L.Map;
 
 jest.mock('react-leaflet', () => {
   const React = require('react');
@@ -49,23 +42,7 @@ jest.mock('react-leaflet', () => {
         'data-testid': 'tile-layer',
         'data-url': url,
       }),
-    CircleMarker: ({ children, center, radius, pathOptions }: any) =>
-      React.createElement(
-        'div',
-        {
-          'data-testid': 'cluster-marker',
-          'data-center': center.join(','),
-          'data-radius': String(radius),
-          'data-color': pathOptions.color,
-        },
-        children,
-      ),
-    Tooltip: ({ children }: any) =>
-      React.createElement('div', { 'data-testid': 'marker-tooltip' }, children),
-    useMapEvents: (handlers: { zoomend?: () => void }) => {
-      mockZoomHandler = handlers.zoomend;
-      return { getZoom: () => mockMapState.zoom };
-    },
+    useMap: () => mockMap,
   };
 });
 
@@ -84,20 +61,19 @@ function driver(id: string, lat: number, lng: number): Driver {
   };
 }
 
-/** Simulates the manager zooming the map, mirroring Leaflet's `zoomend`. */
-function zoomTo(level: number) {
-  mockMapState.zoom = level;
+/** The cluster plugin removes replaced icons after its transition timer. */
+function settle() {
   act(() => {
-    mockZoomHandler?.();
+    jest.advanceTimersByTime(1000);
   });
 }
 
-function markers() {
-  return screen.queryAllByTestId('cluster-marker');
-}
-
-function tooltipTexts() {
-  return screen.queryAllByTestId('marker-tooltip').map((el) => el.textContent);
+/** Simulates the manager zooming the map over Lagos. */
+function zoomTo(level: number) {
+  act(() => {
+    mockMap.setView([6.55, 3.45], level, { animate: false });
+  });
+  settle();
 }
 
 // Two drivers a few km apart: distinct at street zoom, one pin at country zoom.
@@ -108,8 +84,13 @@ const ABUJA = driver('c', 9.06, 7.49);
 
 describe('FleetMapClient', () => {
   beforeEach(() => {
-    mockMapState.zoom = 6;
-    mockZoomHandler = undefined;
+    jest.useFakeTimers();
+    mockMap = createTestMap();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    document.body.innerHTML = '';
   });
 
   describe('base rendering', () => {
@@ -142,7 +123,7 @@ describe('FleetMapClient', () => {
 
       render(<FleetMapClient drivers={[LAGOS_A, broken, outOfRange]} />);
 
-      expect(screen.getAllByTestId('cluster-marker')).toHaveLength(1);
+      expect(driverMarkerNames(mockMap)).toEqual(['Driver a']);
       // Centre is unaffected by the dropped drivers
       expect(screen.getByTestId('map-container')).toHaveAttribute(
         'data-center',
@@ -162,154 +143,82 @@ describe('FleetMapClient', () => {
     it('renders one marker per driver when they are far apart', () => {
       render(<FleetMapClient drivers={[LAGOS_A, ABUJA]} />);
 
-      expect(markers()).toHaveLength(2);
-      expect(tooltipTexts()).toEqual(
-        expect.arrayContaining(['Driver a', 'Driver c']),
-      );
+      expect(driverMarkerPositions(mockMap).sort()).toEqual(['6.51,3.41', '9.06,7.49']);
     });
   });
 
-  describe('clustering on zoom', () => {
-    it('keeps nearby drivers separate while zoomed in', () => {
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B]} />);
+  describe('marker clustering', () => {
+    it('merges nearby drivers when zoomed out and splits them when zoomed in', () => {
+      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B, ABUJA]} />);
+
+      expect(clusterCounts(mockMap)).toEqual([2]);
+      expect(driverMarkerNames(mockMap)).toEqual(['Driver c']);
 
       zoomTo(13);
 
-      expect(markers()).toHaveLength(2);
-      expect(tooltipTexts()).toEqual(
-        expect.arrayContaining(['Driver a', 'Driver b']),
-      );
+      expect(clusterCounts(mockMap)).toEqual([]);
+      expect(driverMarkerNames(mockMap)).toEqual(['Driver a', 'Driver b']);
     });
 
-    it('merges nearby drivers into one cluster when zoomed out', () => {
+    it('expands a cluster into individual drivers when it is clicked', () => {
       render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B]} />);
+      const cluster = mockMap.getContainer().querySelector('.marker-cluster')!;
 
-      zoomTo(13);
-      expect(markers()).toHaveLength(2);
+      act(() => {
+        fireEvent.click(cluster);
+      });
+      settle();
 
-      zoomTo(3);
-
-      const merged = markers();
-      expect(merged).toHaveLength(1);
-      expect(merged[0]).toHaveTextContent('2 drivers');
+      expect(clusterCounts(mockMap)).toEqual([]);
+      expect(driverMarkerNames(mockMap)).toEqual(['Driver a', 'Driver b']);
     });
 
-    it('splits a cluster back apart when the manager zooms in again', () => {
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B]} />);
-
-      zoomTo(3);
-      expect(markers()).toHaveLength(1);
-
-      zoomTo(14);
-
-      expect(markers()).toHaveLength(2);
-      expect(tooltipTexts()).not.toContain('2 drivers');
-    });
-
-    it('never merges drivers in different cities at a regional zoom', () => {
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B, ABUJA]} />);
-
-      zoomTo(3);
-
-      const rendered = markers();
-      expect(rendered).toHaveLength(2);
-      expect(tooltipTexts()).toEqual(
-        expect.arrayContaining(['2 drivers', 'Driver c']),
-      );
-    });
-
-    it('grows the marker radius and switches colour for clusters', () => {
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B, ABUJA]} />);
-
-      zoomTo(3);
-
-      const [cluster, single] = markers().sort(
-        (a, b) =>
-          Number(b.getAttribute('data-radius')) -
-          Number(a.getAttribute('data-radius')),
+    it('accounts for every driver in a fleet of over 1,000', () => {
+      const fleet = Array.from({ length: 1200 }, (_, i) =>
+        driver(String(i), 6.5 + (i % 40) * 0.001, 3.4 + Math.floor(i / 40) * 0.001),
       );
 
-      expect(cluster).toHaveAttribute('data-radius', '12');
-      expect(cluster).toHaveAttribute('data-color', '#1d4ed8');
-      expect(single).toHaveAttribute('data-radius', '8');
-      expect(single).toHaveAttribute('data-color', '#10b981');
-    });
+      render(<FleetMapClient drivers={fleet} />);
 
-    it('positions a cluster marker at the centroid of its drivers', () => {
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B]} />);
-
-      zoomTo(3);
-
-      const [lat, lng] = markers()[0]
-        .getAttribute('data-center')!
-        .split(',')
-        .map(Number);
-
-      expect(lat).toBeCloseTo(6.55, 5);
-      expect(lng).toBeCloseTo(3.45, 5);
-    });
-
-    it('adopts the map instance zoom on mount instead of assuming the initial one', () => {
-      mockMapState.zoom = 3;
-
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B]} />);
-
-      expect(markers()).toHaveLength(1);
-      expect(markers()[0]).toHaveTextContent('2 drivers');
+      const counts = clusterCounts(mockMap);
+      expect(counts.reduce((sum, n) => sum + n, 0)).toBe(1200);
+      expect(driverMarkerNames(mockMap)).toEqual([]);
     });
   });
 
   describe('live driver updates', () => {
     it('re-clusters when a driver location update arrives', () => {
-      const { rerender } = render(
-        <FleetMapClient drivers={[LAGOS_A, ABUJA]} />,
-      );
-      expect(markers()).toHaveLength(2);
+      const { rerender } = render(<FleetMapClient drivers={[LAGOS_A, ABUJA]} />);
+      expect(clusterCounts(mockMap)).toEqual([]);
 
-      // The Abuja driver's telemetry moves them next to the Lagos driver.
       rerender(
         <FleetMapClient
           drivers={[LAGOS_A, { ...ABUJA, location: { ...LAGOS_A.location } }]}
         />,
       );
 
-      expect(markers()).toHaveLength(1);
-      expect(markers()[0]).toHaveTextContent('2 drivers');
+      expect(clusterCounts(mockMap)).toEqual([2]);
     });
 
-    it('adds a marker when a new driver comes online', () => {
+    it('adds and removes markers as drivers come and go', () => {
       const { rerender } = render(<FleetMapClient drivers={[LAGOS_A]} />);
-      expect(markers()).toHaveLength(1);
 
       rerender(<FleetMapClient drivers={[LAGOS_A, ABUJA]} />);
-
-      expect(markers()).toHaveLength(2);
-    });
-
-    it('removes markers when every driver goes offline', () => {
-      const { rerender } = render(
-        <FleetMapClient drivers={[LAGOS_A, ABUJA]} />,
-      );
+      expect(driverMarkerNames(mockMap)).toEqual(['Driver a', 'Driver c']);
 
       rerender(<FleetMapClient drivers={[]} />);
-
-      expect(markers()).toHaveLength(0);
-      expect(screen.getByTestId('map-container')).toBeInTheDocument();
+      expect(driverMarkerNames(mockMap)).toEqual([]);
     });
 
-    it('keeps the cluster stable when an unrelated driver field changes', () => {
-      const { rerender } = render(
-        <FleetMapClient drivers={[LAGOS_A, LAGOS_B]} />,
-      );
-      zoomTo(3);
-      expect(markers()).toHaveLength(1);
+    it('updates the label when a driver is renamed', () => {
+      const { rerender } = render(<FleetMapClient drivers={[LAGOS_A]} />);
 
-      rerender(
-        <FleetMapClient drivers={[{ ...LAGOS_A, rating: 3.1 }, LAGOS_B]} />,
-      );
+      rerender(<FleetMapClient drivers={[{ ...LAGOS_A, name: 'Renamed' }]} />);
+      act(() => {
+        fireEvent.mouseOver(mockMap.getContainer().querySelector('.fleet-driver-marker')!);
+      });
 
-      expect(markers()).toHaveLength(1);
-      expect(markers()[0]).toHaveTextContent('2 drivers');
+      expect(mockMap.getContainer().querySelector('.leaflet-tooltip')).toHaveTextContent('Renamed');
     });
   });
 
@@ -317,42 +226,27 @@ describe('FleetMapClient', () => {
     it('renders no markers for an empty fleet', () => {
       render(<FleetMapClient drivers={[]} />);
 
-      expect(markers()).toHaveLength(0);
+      expect(driverMarkerNames(mockMap)).toEqual([]);
       expect(screen.getByTestId('tile-layer')).toBeInTheDocument();
     });
 
-    it('renders a single marker for drivers sharing an exact position', () => {
-      const shared = { lat: 6.51, lng: 3.41, updatedAt: '2026-04-25T00:00:00Z' };
-      render(
-        <FleetMapClient
-          drivers={[
-            { ...LAGOS_A, location: shared },
-            { ...LAGOS_B, location: { ...shared } },
-          ]}
-        />,
-      );
+    it('does not interpret driver names as HTML', () => {
+      render(<FleetMapClient drivers={[{ ...LAGOS_A, name: '<img src=x>' }]} />);
+      act(() => {
+        fireEvent.mouseOver(mockMap.getContainer().querySelector('.fleet-driver-marker')!);
+      });
 
-      expect(markers()).toHaveLength(1);
-      expect(markers()[0]).toHaveTextContent('2 drivers');
+      const tooltip = mockMap.getContainer().querySelector('.leaflet-tooltip')!;
+      expect(tooltip.querySelector('img')).toBeNull();
+      expect(tooltip).toHaveTextContent('<img src=x>');
     });
 
-    it('survives a NaN zoom by falling back to the default cell size', () => {
-      render(<FleetMapClient drivers={[LAGOS_A, LAGOS_B, ABUJA]} />);
+    it('removes the cluster layer on unmount', () => {
+      const { unmount } = render(<FleetMapClient drivers={[LAGOS_A]} />);
 
-      zoomTo(Number.NaN);
+      unmount();
 
-      expect(cellSizeForZoom(Number.NaN)).toBe(0.05);
-      expect(markers()).toHaveLength(3);
-    });
-
-    it('keeps drivers near the equator and prime meridian separate when zoomed in', () => {
-      render(
-        <FleetMapClient drivers={[driver('x', 0, 0), driver('y', -0.4, -0.4)]} />,
-      );
-
-      zoomTo(12);
-
-      expect(markers()).toHaveLength(2);
+      expect(driverMarkerPositions(mockMap)).toEqual([]);
     });
   });
 });
