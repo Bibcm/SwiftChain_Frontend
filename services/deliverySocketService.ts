@@ -1,13 +1,15 @@
 /**
  * DeliverySocketService — Service layer for real-time delivery status updates.
  *
- * Encapsulates the native WebSocket connection so the hook layer never
+ * Encapsulates the socket.io-client v5 connection so the hook layer never
  * touches the socket directly. Follows the singleton pattern to prevent
  * duplicate connections for the same delivery.
  *
  * Upgraded with exponential backoff reconnection, jitter, error recovery,
  * and connection lifecycle reporting.
  */
+
+import { io, type Socket } from 'socket.io-client';
 
 // Aligned with the canonical status enum in types/delivery.ts
 export type DeliveryStatus =
@@ -44,7 +46,7 @@ export interface DeliverySocketCallbacks {
 }
 
 class DeliverySocketService {
-  private socket: WebSocket | null = null;
+  private socket: Socket | null = null;
   private isIntentionallyClosed = false;
   private reconnectCount = 0;
   private reconnectTimeout: NodeJS.Timeout | null = null;
@@ -53,7 +55,7 @@ class DeliverySocketService {
   private reconnectConfig: ReconnectConfig = DEFAULT_DELIVERY_RECONNECT_CONFIG;
 
   /**
-   * Opens a WebSocket connection scoped to a single delivery.
+   * Opens a socket.io connection scoped to a single delivery.
    * Calls `onConnected` once the connection is established,
    * `onStatusUpdate` on every incoming status event, and
    * automatically reconnects with exponential backoff on unexpected drops.
@@ -135,20 +137,33 @@ class DeliverySocketService {
     deliveryId: string,
     callbacks: DeliverySocketCallbacks,
   ): void {
-    const wsUrl =
-      process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/logistics';
+    const socketUrl =
+      process.env.NEXT_PUBLIC_SOCKET_URL ||
+      process.env.NEXT_PUBLIC_WS_URL ||
+      'http://localhost:8080';
 
     try {
-      this.socket = new WebSocket(`${wsUrl}?deliveryId=${deliveryId}`);
+      // socket.io-client v5: native reconnection is disabled so the service
+      // retains full control over exponential backoff + jitter.
+      this.socket = io(socketUrl, {
+        path: '/logistics/socket.io',
+        query: { deliveryId },
+        transports: ['websocket'],
+        reconnection: false,
+        autoConnect: true,
+      });
 
-      this.socket.onopen = () => {
+      this.socket.on('connect', () => {
         this.reconnectCount = 0;
         callbacks.onConnected?.();
-      };
+      });
 
-      this.socket.onmessage = (event: MessageEvent) => {
+      this.socket.on('delivery:status', (payload: unknown) => {
         try {
-          const data = JSON.parse(event.data as string) as { status?: string };
+          const data =
+            typeof payload === 'string'
+              ? (JSON.parse(payload) as { status?: string })
+              : (payload as { status?: string } | null);
           if (data?.status) {
             callbacks.onStatusUpdate(data.status as DeliveryStatus);
           }
@@ -159,26 +174,30 @@ class DeliverySocketService {
             error,
           );
         }
-      };
+      });
 
-      this.socket.onerror = (error: Event) => {
+      this.socket.on('connect_error', (error: Error) => {
         // eslint-disable-next-line no-console
-        console.error('[DeliverySocketService] WebSocket error:', error);
+        console.error('[DeliverySocketService] Socket error:', error);
         callbacks.onError?.(error);
-      };
+        // A failed handshake never emits `disconnect`, so schedule here.
+        if (!this.isIntentionallyClosed) {
+          this.scheduleReconnect();
+        }
+      });
 
-      this.socket.onclose = () => {
+      this.socket.on('disconnect', () => {
         this.socket = null;
         if (!this.isIntentionallyClosed) {
           this.scheduleReconnect();
         } else {
           callbacks.onDisconnected?.();
         }
-      };
+      });
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error(
-        '[DeliverySocketService] Failed to create WebSocket:',
+        '[DeliverySocketService] Failed to create socket:',
         error,
       );
       callbacks.onError?.(
@@ -214,11 +233,11 @@ class DeliverySocketService {
 
     if (this.socket) {
       // Remove handlers before closing to avoid stale callbacks firing
-      this.socket.onopen = null;
-      this.socket.onmessage = null;
-      this.socket.onerror = null;
-      this.socket.onclose = null;
-      this.socket.close();
+      this.socket.off('connect');
+      this.socket.off('delivery:status');
+      this.socket.off('connect_error');
+      this.socket.off('disconnect');
+      this.socket.disconnect();
       this.socket = null;
     }
 
@@ -228,7 +247,7 @@ class DeliverySocketService {
   }
 
   get isConnected(): boolean {
-    return this.socket?.readyState === WebSocket.OPEN;
+    return this.socket?.connected === true;
   }
 
   get isReconnecting(): boolean {

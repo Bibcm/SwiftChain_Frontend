@@ -6,6 +6,10 @@ import type {
   VehicleRegistrationInput,
 } from '@/types/fleet';
 
+// NOTE: This service is independent of @tanstack/react-virtual (v3 upgrade).
+// All fleet data is fetched from the backend API; no inline mock objects.
+// Abort-signal handling and response typing are intentionally unchanged.
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 /**
