@@ -1,3 +1,5 @@
+import { useWalletStore, WALLET_STORAGE_KEY } from '@/store/walletStore';
+
 const TOKEN_KEY = 'authToken';
 
 function expiresAt(token: string): number | null {
@@ -29,6 +31,13 @@ export const sessionService = {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secure}`;
     if (role) document.cookie = `userRole=${encodeURIComponent(role)}; Path=/; SameSite=Lax${secure}`;
+  },
+  clearWalletSession() {
+    if (typeof window !== 'undefined') {
+      useWalletStore.getState().clearWalletState();
+      localStorage.removeItem(WALLET_STORAGE_KEY);
+    }
+    this.clear();
   },
   clear() {
     if (typeof window === 'undefined') return;

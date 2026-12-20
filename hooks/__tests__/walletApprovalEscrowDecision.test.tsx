@@ -247,7 +247,9 @@ describe('useEscrowRelease decision guard rails', () => {
     const { result } = renderHook(() => useEscrowRelease());
 
     await act(async () => {
-      await result.current.confirmAndRelease('escrow-1', 'delivery-1', 'G-wallet');
+      await expect(
+        result.current.confirmAndRelease('escrow-1', 'delivery-1', 'G-wallet'),
+      ).rejects.toThrow('Release failed.');
     });
 
     expect(result.current.step).toBe('idle');
@@ -273,7 +275,9 @@ describe('useEscrowRelease decision guard rails', () => {
       await result.current.fetchEscrowDetails('escrow-1');
     });
     await act(async () => {
-      await result.current.confirmAndRelease('escrow-1', 'delivery-1', 'G-wallet');
+      await expect(
+        result.current.confirmAndRelease('escrow-1', 'delivery-1', 'G-wallet'),
+      ).rejects.toThrow('nope');
     });
     expect(result.current.escrowDetails?.isReleased).toBe(false);
 
@@ -291,7 +295,7 @@ describe('useEscrowRelease decision guard rails', () => {
     const { result } = renderHook(() => useEscrowRelease());
 
     await act(async () => {
-      await result.current.fetchEscrowDetails('escrow-1');
+      await expect(result.current.fetchEscrowDetails('escrow-1')).rejects.toThrow('rpc down');
     });
 
     expect(result.current.escrowDetails).toBeNull();

@@ -126,9 +126,9 @@ describe('KycUpload Component', () => {
     render(<KycUpload />);
 
     // Check for all file format references
-    expect(screen.getByText(/PDF/)).toBeInTheDocument();
-    expect(screen.getByText(/JPG/)).toBeInTheDocument();
-    expect(screen.getByText(/PNG/)).toBeInTheDocument();
+    expect(screen.getAllByText(/PDF/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/JPG/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PNG/).length).toBeGreaterThan(0);
   });
 
   test('should have responsive design classes', () => {

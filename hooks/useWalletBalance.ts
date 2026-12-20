@@ -38,6 +38,7 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
   const [optimisticBalance, setOptimisticBalance] = useState<WalletBalance | null>(balance);
   
   const mountRef = useRef<boolean>(true);
+  const generationRef = useRef<number>(0);
   const fetchInProgressRef = useRef<boolean>(false);
 
   // Reset balance to null on disconnect: clears the displayed balance, the
@@ -68,33 +69,36 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
   }, []);
 
   const fetchBalance = useCallback(async (forceRefresh = false): Promise<void> => {
-    const request = ++generation.current;
+    const request = ++generationRef.current;
     setIsLoading(true);
     setError(null);
     try {
       const next = await walletService.fetchBalance(forceRefresh);
-      if (mounted.current && generation.current === request) setBalance(next);
+      if (mountRef.current && generationRef.current === request) {
+        setBalance(next);
+        setOptimisticBalance(next);
+      }
     } catch (cause) {
-      if (mounted.current && generation.current === request) {
+      if (mountRef.current && generationRef.current === request) {
         setError(cause instanceof Error ? cause : new Error('Failed to fetch balance'));
         const cached = walletService.getCachedBalance();
         setBalance(cached);
       }
     } finally {
-      if (mounted.current && generation.current === request) setIsLoading(false);
+      if (mountRef.current && generationRef.current === request) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    mounted.current = true;
+    mountRef.current = true;
     if (fetchOnMount || (autoFetch && requiredAmount > 0)) {
       // Start with the modal mount, independently of its animation lifecycle.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchBalance();
     }
     return () => {
-      mounted.current = false;
-      generation.current += 1;
+      mountRef.current = false;
+      generationRef.current += 1;
     };
   }, [autoFetch, fetchOnMount, requiredAmount, fetchBalance]);
 
@@ -102,13 +106,16 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
     if (balance) {
       return { hasSufficientBalance: balance.available >= amount, balance, requiredAmount: amount };
     }
-    const request = ++generation.current;
+    const request = ++generationRef.current;
     try {
       const result = await walletService.checkSufficientBalance(amount);
-      if (mounted.current && generation.current === request) setBalance(result.balance);
+      if (mountRef.current && generationRef.current === request) {
+        setBalance(result.balance);
+        setOptimisticBalance(result.balance);
+      }
       return result;
     } finally {
-      if (mounted.current && generation.current === request) setIsLoading(false);
+      if (mountRef.current && generationRef.current === request) setIsLoading(false);
     }
   }, [balance]);
 
@@ -116,8 +123,6 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
     () => balance !== null && balance.available >= requiredAmount,
     [balance, requiredAmount],
   );
-  const refetch = useCallback(() => fetchBalance(true), [fetchBalance]);
-
   // Expose refetch method
   const refetch = useCallback(async (): Promise<void> => {
     await fetchBalance(true);

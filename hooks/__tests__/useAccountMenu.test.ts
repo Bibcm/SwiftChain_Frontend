@@ -115,7 +115,7 @@ describe('useAccountMenu', () => {
       mockDisconnect.mockRejectedValueOnce(new Error('Network failure'));
       const { result } = renderHook(() => useAccountMenu());
       await act(async () => {
-        await result.current.disconnect();
+        await expect(result.current.disconnect()).rejects.toThrow('Network failure');
       });
       expect(result.current.isDisconnecting).toBe(false);
     });

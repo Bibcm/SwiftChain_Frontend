@@ -24,7 +24,7 @@ function notifyAuthRequired() {
  * consistent.
  */
 const httpClient: AxiosInstance = axios.create?.({
-  baseURL: env.apiUrl,
+  baseURL: process.env.NEXT_PUBLIC_API_URL ?? '',
   headers: { 'Content-Type': 'application/json' },
 }) || axios;
 

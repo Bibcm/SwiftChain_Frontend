@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/authService';
 import { sessionService } from '@/services/sessionService';
+import { normalizeAuthError } from '@/lib/authError';
 
 interface LoginCredentials {
   email: string;

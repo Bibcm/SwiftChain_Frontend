@@ -7,6 +7,11 @@ import type {
   SetPrimaryWalletResponse,
   ConnectWalletResponse,
 } from '@/types/wallet.types';
+import type {
+  PendingMultiSigResponse,
+  SignMultiSigParams,
+  SignMultiSigResponse,
+} from '@/types/multiSig';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 const STELLAR_TESTNET_EXPLORER = 'https://testnet.steexp.com/tx/';
@@ -221,16 +226,17 @@ class WalletService {
   /**
    * Fetch the status of a blockchain transaction by hash.
    */
-  async getTransactionStatus(transactionHash: string): Promise<import('@/types/transaction').TransactionResponse> {
-    const response = await fetch(`/api/wallet/transaction/${transactionHash}`, {
-      headers: {
-        Authorization: `Bearer ${typeof localStorage !== 'undefined' ? localStorage.getItem('authToken') : ''}`,
-      },
-    });
-    if (!response.ok) {
-      throw new Error(`Failed to fetch transaction status: ${response.statusText}`);
-    }
-    return response.json();
+  async getTransactionStatus(
+    transactionHash: string,
+  ): Promise<import('@/types/transaction').TransactionResponse> {
+    const { data } = await axios.get<import('@/types/transaction').TransactionResponse>(
+      `${API_BASE_URL}/api/wallet/transaction/${transactionHash}`,
+    );
+    const explorer =
+      (process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet') === 'public'
+        ? STELLAR_PUBLIC_EXPLORER
+        : STELLAR_TESTNET_EXPLORER;
+    return { ...data, stellarExplorerUrl: `${explorer}${transactionHash}` };
   }
 
   /**

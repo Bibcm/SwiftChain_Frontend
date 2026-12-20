@@ -3,7 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthStore, type AuthUser, type UserRole } from '@/store/authStore';
 import { authApiService } from '@/services/auth.service';
+import { sessionService } from '@/services/sessionService';
 import { AUTH_REQUIRED_EVENT } from '@/lib/httpClient';
+
+const API_TO_STORE_ROLE: Record<string, UserRole> = {
+  customer: 'Customer',
+  driver: 'Driver',
+  admin: 'Admin',
+};
 
 interface UseAuthReturn {
   isAuthenticated: boolean;

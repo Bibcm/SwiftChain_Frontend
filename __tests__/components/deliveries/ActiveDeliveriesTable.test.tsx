@@ -260,12 +260,17 @@ describe('Component: ActiveDeliveriesTable - Sorting Tests', () => {
         <ActiveDeliveriesTable deliveries={DELIVERIES_ALL_STATUSES} />
       );
 
-      const statuses = ['PENDING', 'ACCEPTED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'];
-      statuses.forEach((status) => {
+      const expectedClasses: Record<string, string> = {
+        PENDING: 'bg-yellow-100',
+        ACCEPTED: 'bg-indigo-100',
+        IN_TRANSIT: 'bg-blue-100',
+        DELIVERED: 'bg-green-100',
+        CANCELLED: 'bg-red-100',
+      };
+      Object.entries(expectedClasses).forEach(([status, className]) => {
         const statusElement = screen.getByText(status);
         expect(statusElement).toBeInTheDocument();
-        // Verify color class is applied
-        expect(statusElement).toHaveClass('bg-yellow-100', 'text-yellow-800');
+        expect(statusElement).toHaveClass(className);
       });
     });
 
@@ -378,7 +383,7 @@ describe('Component: ActiveDeliveriesTable - Sorting Tests', () => {
 
       render(<ActiveDeliveriesTable deliveries={[deliveryNoLandmark]} />);
 
-      expect(screen.getByText('TRK')).toBeInTheDocument();
+      expect(screen.getByText(/TRKNOLANDMARK/)).toBeInTheDocument();
       expect(screen.queryByText('Landmark:')).not.toBeInTheDocument();
     });
 

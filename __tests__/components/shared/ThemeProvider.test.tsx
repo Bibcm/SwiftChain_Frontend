@@ -3,17 +3,28 @@ import { render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@/components/shared/ThemeProvider';
 import { themeService } from '@/services/themeService';
 
-// Mock next-themes
-jest.mock('next-themes', () => ({
-  ThemeProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="next-theme-provider">{children}</div>
-  ),
-  useTheme: () => ({
-    theme: 'system',
-    setTheme: jest.fn(),
-    resolvedTheme: 'light',
-  }),
-}));
+// Mock next-themes and capture the props the provider is configured with.
+jest.mock('next-themes', () => {
+  const React = require('react');
+  return {
+    ThemeProvider: (props: { children: React.ReactNode }) => {
+      (globalThis as { __themeProviderProps?: unknown }).__themeProviderProps = props;
+      return React.createElement('div', { 'data-testid': 'next-theme-provider' }, props.children);
+    },
+    useTheme: () => ({
+      theme: 'system',
+      setTheme: jest.fn(),
+      resolvedTheme: 'light',
+    }),
+  };
+});
+
+type ProviderProps = {
+  attribute?: string;
+  storageKey?: string;
+  defaultTheme?: string;
+  enableSystem?: boolean;
+};
 
 describe('ThemeProvider Component', () => {
   beforeEach(() => {
@@ -24,40 +35,34 @@ describe('ThemeProvider Component', () => {
     render(
       <ThemeProvider>
         <div data-testid="child-content">App Content</div>
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     expect(screen.getByTestId('child-content')).toBeInTheDocument();
     expect(screen.getByTestId('next-theme-provider')).toBeInTheDocument();
   });
 
-  it('injects anti-FOUC script tag prior to hydration', () => {
-    const { container } = render(
-      <ThemeProvider>
-        <div>Content</div>
-      </ThemeProvider>
-    );
-
-    const script = container.querySelector('script#theme-script');
-    expect(script).toBeInTheDocument();
-    expect(script?.innerHTML).toContain('(prefers-color-scheme: dark)');
-    expect(script?.innerHTML).toContain('localStorage.getItem');
-  });
-
-  it('retrieves pre-hydration theme script from themeService', () => {
-    const getScriptSpy = jest.spyOn(themeService, 'getThemeScript');
+  it('configures next-themes for class-based, system-aware theming', () => {
     render(
       <ThemeProvider>
-        <div>Test</div>
-      </ThemeProvider>
+        <div>Content</div>
+      </ThemeProvider>,
     );
 
-    expect(getScriptSpy).toHaveBeenCalled();
+    const props = (globalThis as { __themeProviderProps?: ProviderProps }).__themeProviderProps;
+    expect(props).toMatchObject({
+      attribute: 'class',
+      storageKey: 'theme',
+      defaultTheme: 'system',
+      enableSystem: true,
+    });
   });
 
-  it('supports OS dark mode detection when no stored preference exists', () => {
-    const scriptContent = themeService.getThemeScript();
-    expect(scriptContent).toContain('mediaQuery.matches');
-    expect(scriptContent).toContain('prefers-color-scheme: dark');
+  it('exposes an anti-FOUC script that detects the OS colour scheme', () => {
+    const script = themeService.getThemeScript();
+
+    expect(script).toContain('prefers-color-scheme: dark');
+    expect(script).toContain('localStorage.getItem');
+    expect(script).toContain('.matches');
   });
 });

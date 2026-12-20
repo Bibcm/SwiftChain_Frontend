@@ -90,6 +90,7 @@ export function PerformanceMetricsDashboard() {
       ) : null}
       {isLoading && !performance ? (
         <div
+          role="status"
           aria-label="Loading performance metrics"
           aria-busy="true"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"

@@ -193,12 +193,13 @@ describe('useRefundStatus', () => {
       );
 
       const customInterval = 5000;
-      renderHook(() =>
+      const { result } = renderHook(() =>
         useRefundStatus('shipment-123', { pollInterval: customInterval })
       );
 
       await waitFor(() => {
         expect(mockRefundService.getRefundStatus).toHaveBeenCalledTimes(1);
+        expect(result.current.isPolling).toBe(true);
       });
 
       // Advance by custom interval and verify polling
@@ -462,6 +463,7 @@ describe('useRefundStatus', () => {
       );
 
       await waitFor(() => {
+        expect(result.current.status).toBe('processing');
         expect(result.current.isPolling).toBe(false);
       });
 
