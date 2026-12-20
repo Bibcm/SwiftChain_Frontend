@@ -9,6 +9,10 @@ interface UseFleetResult {
   isLoading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  /** Number of rows currently available to the virtualizer. */
+  rowCount: number;
+  /** Stable key extractor for virtualized rows (falls back to index). */
+  getRowKey: (index: number) => string;
 }
 
 const EMPTY_SUMMARY: FleetSummary = {
@@ -76,11 +80,27 @@ export function useFleet(): UseFleetResult {
   const safeSummary: FleetSummary | null =
     summary ?? (drivers.length === 0 && !isLoading ? EMPTY_SUMMARY : null);
 
+  // Keep the array reference stable across renders so the virtualizer does not
+  // re-measure 1000+ rows on every parent re-render.
+  const stableDrivers = useMemo<Driver[]>(() => drivers, [drivers]);
+
+  const rowCount = stableDrivers.length;
+
+  const getRowKey = useCallback(
+    (index: number): string => {
+      const driver = stableDrivers[index];
+      return driver?.id != null ? String(driver.id) : `row-${index}`;
+    },
+    [stableDrivers],
+  );
+
   return {
-    drivers,
+    drivers: stableDrivers,
     summary: safeSummary,
     isLoading,
     error,
     refetch,
+    rowCount,
+    getRowKey,
   };
 }

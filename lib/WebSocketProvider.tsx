@@ -78,18 +78,31 @@ export const WebSocketProvider = ({
         },
       );
 
-      // Also listen to direct socket events if mock socket doesn't drive service status
+      // Also listen to direct socket events if mock socket doesn't drive service status.
+      // socket.io-client v5 emits 'connect', 'disconnect', 'connect_error' and
+      // 'reconnect_attempt'/'reconnect'/'reconnect_error'/'reconnect_failed' on the
+      // manager; the socket-level listeners below keep the provider in sync with
+      // both network drops and server restarts.
       const socket = socketService.socket;
       let onConnect: (() => void) | undefined;
-      let onDisconnect: ((reason: string) => void) | undefined;
+      let onDisconnect: (() => void) | undefined;
+      let onConnectError: ((err: Error) => void) | undefined;
 
       if (socket && typeof socket.on === 'function') {
-        onConnect = () => setStatus('connected');
-        onDisconnect = (reason: string) =>
-          setStatus(reason === 'io client disconnect' ? 'disconnected' : 'reconnecting');
+        onConnect = () => {
+          setStatus('connected');
+          setError(null);
+          setReconnectAttempts(0);
+        };
+        onDisconnect = () => setStatus('disconnected');
+        onConnectError = (err: Error) => {
+          setStatus('error');
+          setError(err instanceof Error ? err : new Error(String(err)));
+        };
 
         socket.on('connect', onConnect);
         socket.on('disconnect', onDisconnect);
+        socket.on('connect_error', onConnectError);
 
         if (socket.connected) {
           setStatus('connected');
@@ -100,6 +113,7 @@ export const WebSocketProvider = ({
         if (socket && typeof socket.off === 'function') {
           if (onConnect) socket.off('connect', onConnect);
           if (onDisconnect) socket.off('disconnect', onDisconnect);
+          if (onConnectError) socket.off('connect_error', onConnectError);
         }
         unsubscribe();
         socketService.disconnectSocket();
