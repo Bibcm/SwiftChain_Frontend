@@ -3,7 +3,6 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/authService';
-import { sessionService } from '@/services/sessionService';
 import { normalizeAuthError } from '@/lib/authError';
 
 interface LoginCredentials {
@@ -102,10 +101,14 @@ export function useLogin(): UseLoginReturn {
         const response = await authService.login(values.email, values.password);
 
         if (response.success && response.data?.token) {
-          // Store token in localStorage
-          sessionService.save(response.data.token, response.data.user.role);
+          // Backend now sets httpOnly cookie via Set-Cookie header.
+          // Frontend no longer stores token in localStorage or document.cookie.
+          // Session will be verified on next page load or via SessionContext.
 
-          // Redirect to dashboard
+          // Note: response.data.token is returned for backward compatibility
+          // but should NOT be stored by the frontend (httpOnly cookie is used instead).
+          
+          // Redirect to dashboard - SessionContext will verify session on mount
           router.push('/dashboard');
         } else {
           setErrors({ form: response.message || 'Login failed' });
