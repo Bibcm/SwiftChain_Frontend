@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, type ReactElement, type ChangeEvent } from 'react';
-import { AlertCircle, Upload, X, CheckCircle2 } from 'lucide-react';
+import { CircleAlert, Upload, X, CircleCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { ModalFocusTrap } from '@/components/shared/ModalFocusTrap';
 import {
@@ -87,7 +87,7 @@ function ConfirmationDialog({
       >
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 mx-auto mb-4">
-          <AlertCircle className="h-8 w-8 text-amber-600" />
+          <CircleAlert className="h-8 w-8 text-amber-600" />
         </div>
 
         <h2
@@ -172,7 +172,7 @@ function SuccessView({
   return (
     <div className="text-center py-12">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 mx-auto mb-4">
-        <CheckCircle2 className="h-8 w-8 text-green-600" />
+        <CircleCheck className="h-8 w-8 text-green-600" />
       </div>
       <h2 className="text-2xl font-bold text-gray-900 mb-2">
         Dispute Submitted

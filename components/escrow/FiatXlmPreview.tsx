@@ -20,7 +20,7 @@
 
 import React, { useEffect } from 'react';
 import {
-  AlertCircle,
+  CircleAlert,
   TrendingDown,
   TrendingUp,
   Loader2,
@@ -102,7 +102,7 @@ export function FiatXlmPreview({
       {/* Header */}
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/30">
-          <AlertCircle className="h-5 w-5 text-primary" aria-hidden="true" />
+          <CircleAlert className="h-5 w-5 text-primary" aria-hidden="true" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { useSession } from '@/context/SessionContext';
 import type { UserRole } from '@/store/authStore';
 import { getAllowedRoles, getRoleHomeRoute, hasAnyRole } from '@/lib/rbac';
@@ -39,7 +39,7 @@ export function ProtectedRoute({ children, requiredRole, allowedRoles }: Protect
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <LoaderCircle className="h-8 w-8 animate-spin text-blue-600" />
       </div>
     );
   }

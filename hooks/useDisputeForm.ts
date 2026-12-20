@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import type { DefaultValues, UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -28,6 +28,18 @@ const DisputeFormSchema = z.object({
 });
 
 export type DisputeFormData = z.infer<typeof DisputeFormSchema>;
+
+/**
+ * Default values for the dispute form.
+ * Typed explicitly so the resolver's input/output types stay aligned
+ * with the latest react-hook-form v7 generics.
+ */
+const DISPUTE_FORM_DEFAULTS: DefaultValues<DisputeFormData> = {
+  transactionId: '',
+  reason: undefined,
+  description: '',
+  evidenceFiles: [],
+};
 
 interface UseDisputeFormReturn extends Pick<UseFormReturn<DisputeFormData>,
   'register' | 'handleSubmit' | 'formState' | 'watch' | 'setValue' | 'reset'
@@ -59,12 +71,7 @@ export function useDisputeForm(): UseDisputeFormReturn {
   const form = useForm<DisputeFormData>({
     resolver: zodResolver(DisputeFormSchema),
     mode: 'onBlur',
-    defaultValues: {
-      transactionId: '',
-      reason: undefined,
-      description: '',
-      evidenceFiles: [],
-    },
+    defaultValues: DISPUTE_FORM_DEFAULTS,
   });
 
   const {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { kycService } from '@/services/kycService';
@@ -70,7 +70,10 @@ export function useKycOnboarding() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<KycOnboardingValues>({
-    resolver: zodResolver(schema),
+    // Latest @hookform/resolvers types the zod resolver against the schema's
+    // input/output types; the file fields are optional at the input level and
+    // validated as required by the schema, so cast to the form's resolver type.
+    resolver: zodResolver(schema) as Resolver<KycOnboardingValues>,
     mode: 'onChange',
     defaultValues: {
       licenseFront: undefined,
