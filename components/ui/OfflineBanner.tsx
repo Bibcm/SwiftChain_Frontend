@@ -7,6 +7,11 @@ import { WifiOff, Wifi } from 'lucide-react';
  * OfflineBanner — global network status fallback banner.
  *
  * Architecture: OfflineBanner (Component) → useOffline (Hook) → networkService (Service)
+ *
+ * Accessibility: the Wifi/WifiOff icons are decorative (aria-hidden="true") and the
+ * banner exposes its state via role="status" + aria-live="polite". There are no
+ * icon-only interactive controls in this component; any dismiss control added in
+ * the future must carry an aria-label (e.g. "Dismiss offline notification").
  */
 const OfflineBanner = () => {
   const { isOnline, showBackOnline } = useOffline();

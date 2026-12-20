@@ -11,7 +11,29 @@
  *   3. Replace the stub implementations below.
  */
 
+import { z } from 'zod';
 import type { EscrowDetails, ReleaseFundsResponse } from '@/types/escrow';
+
+// ---------------------------------------------------------------------------
+// Wire-format schemas (validated at the service boundary)
+// ---------------------------------------------------------------------------
+
+export const EscrowStatusWireSchema = z.enum([
+  'locked',
+  'released',
+  'pending',
+  'Unknown',
+]);
+
+export const EscrowDetailsWireSchema = z.object({
+  currentSignatures: z.number(),
+  requiredSignatures: z.number(),
+  isReleased: z.boolean(),
+  signers: z.array(z.string()),
+  status: EscrowStatusWireSchema,
+});
+
+export type EscrowDetailsWire = z.infer<typeof EscrowDetailsWireSchema>;
 
 // ---------------------------------------------------------------------------
 // Parameter / response types
@@ -73,12 +95,20 @@ export interface OpenDisputeResponse {
 async function getEscrowDetails(escrowId: string): Promise<EscrowDetails> {
   // TODO: Replace with real Soroban contract call once stellar-sdk is installed.
   console.warn('[escrowService] getEscrowDetails is stubbed:', escrowId);
-  return {
+  const raw: unknown = {
     currentSignatures: 0,
     requiredSignatures: 1,
     isReleased: false,
     signers: [],
     status: 'locked',
+  };
+  const parsed = EscrowDetailsWireSchema.parse(raw);
+  return {
+    currentSignatures: parsed.currentSignatures,
+    requiredSignatures: parsed.requiredSignatures,
+    isReleased: parsed.isReleased,
+    signers: parsed.signers,
+    status: parsed.status,
   };
 }
 
