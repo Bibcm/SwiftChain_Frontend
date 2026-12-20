@@ -7,14 +7,14 @@ import { z } from 'zod';
 
 export const requiredString = (label: string) =>
   z
-    .string({ required_error: `${label} is required`, invalid_type_error: `${label} is required` })
+    .string({ error: `${label} is required` })
     .trim()
     .min(1, `${label} is required`);
 
 export const emailSchema = requiredString('Email').email('Enter a valid email address');
 
 export const passwordSchema = z
-  .string({ required_error: 'Password is required', invalid_type_error: 'Password is required' })
+  .string({ error: 'Password is required' })
   .min(8, 'Password must be at least 8 characters')
   .regex(/[A-Za-z]/, 'Password must contain a letter')
   .regex(/\d/, 'Password must contain a number');
@@ -26,7 +26,7 @@ export const stellarAddressSchema = requiredString('Wallet address').regex(
 );
 
 export const roleSchema = z.enum(['customer', 'driver', 'admin'], {
-  errorMap: () => ({ message: 'Role is required' }),
+  error: 'Role is required',
 });
 
 /**

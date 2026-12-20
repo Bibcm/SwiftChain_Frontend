@@ -18,7 +18,7 @@ const DisputeFormSchema = z.object({
     .min(1, 'Transaction ID is required')
     .min(32, 'Transaction ID must be at least 32 characters'),
   reason: z.enum(['damaged_items', 'non_delivery', 'incorrect_items', 'other'], {
-    errorMap: () => ({ message: 'Please select a valid dispute reason' }),
+    error: 'Please select a valid dispute reason',
   }),
   description: z.string()
     .min(1, 'Description is required')

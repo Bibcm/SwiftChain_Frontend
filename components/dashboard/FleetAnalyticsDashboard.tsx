@@ -26,6 +26,11 @@ import {
 import { useAnalyticsMetrics } from '@/hooks/useAnalyticsMetrics';
 import type { AnalyticsPeriod } from '@/types/analytics';
 
+type TooltipFormatter = (
+  value: number | string | ReadonlyArray<number | string>,
+  name: string,
+) => [string, string];
+
 const PERIODS: ReadonlyArray<{ value: AnalyticsPeriod; label: string }> = [
   { value: '7d', label: 'Last 7 days' },
   { value: '30d', label: 'Last 30 days' },
@@ -237,7 +242,10 @@ export function FleetAnalyticsDashboard() {
                     <XAxis dataKey="label" tick={{ fontSize: 12 }} />
                     <YAxis unit="%" domain={[0, 100]} tick={{ fontSize: 12 }} />
                     <Tooltip
-                      formatter={(value) => [`${value}%`, 'Utilization']}
+                      formatter={((value) => [
+                        `${value}%`,
+                        'Utilization',
+                      ]) as TooltipFormatter}
                     />
                     <Area
                       type="monotone"

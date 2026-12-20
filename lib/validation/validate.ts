@@ -11,7 +11,7 @@ export type ValidationResult<T> =
  * per field, keyed by dotted path (e.g. `address.city`).
  */
 export function validateWithSchema<T>(
-  schema: ZodType<T, ZodTypeDef, unknown>,
+  schema: ZodType<T>,
   values: unknown,
 ): ValidationResult<T> {
   const result = schema.safeParse(values);
@@ -27,7 +27,7 @@ export function validateWithSchema<T>(
 
 /** Validate a single field: runs the whole schema and returns that field's error, if any. */
 export function validateField(
-  schema: ZodType<unknown, ZodTypeDef, unknown>,
+  schema: ZodType<unknown>,
   values: Record<string, unknown>,
   name: string,
 ): string | undefined {

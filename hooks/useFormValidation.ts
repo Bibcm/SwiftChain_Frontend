@@ -11,8 +11,8 @@ type FormValues = Record<string, FormValue>;
 
 interface UseFormValidationProps {
   /** Zod schema used for validation. Defaults to the generic profile form schema. */
-  schema?: ZodType<FormValues, ZodTypeDef, unknown>;
-  onSubmit: (_data: FormValues) => Promise<void>;
+  schema?: ZodType<Record<string, any>, FormValues>;
+  onSubmit: (data: Record<string, any>) => Promise<void>;
 }
 
 interface UseFormValidationReturn {
