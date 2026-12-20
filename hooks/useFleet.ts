@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { isCancel } from '@/lib/httpClient';
 import { fleetService } from '@/services/fleetService';
 import type { Driver, FleetSummary } from '@/types/fleet';
@@ -70,10 +70,11 @@ export function useFleet(): UseFleetResult {
     setReloadTick((tick) => tick + 1);
   }, []);
 
-  const safeSummary = useMemo<FleetSummary | null>(
-    () => summary ?? (drivers.length === 0 && !isLoading ? EMPTY_SUMMARY : null),
-    [summary, drivers.length, isLoading],
-  );
+  // Derived value is cheap (a single nullish check), so compute it inline
+  // instead of memoizing; this keeps the hook free of manual memoization
+  // that React Compiler can handle on its own.
+  const safeSummary: FleetSummary | null =
+    summary ?? (drivers.length === 0 && !isLoading ? EMPTY_SUMMARY : null);
 
   return {
     drivers,

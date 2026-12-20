@@ -11,11 +11,8 @@ const config = [
     rules: {
       'no-console': ['warn', { allow: ['error', 'warn'] }],
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      'react-hooks/purity': 'warn',
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/immutability': 'warn',
-      'react-hooks/preserve-manual-memoization': 'warn',
-      'react-hooks/rules-of-hooks': 'warn',
+      // eslint-config-next (core-web-vitals) already enables the React Hooks
+      // and React plugin rules below; only the ones it leaves off are set here.
       'react/display-name': 'warn',
       'react/no-unescaped-entities': 'warn',
       'react/jsx-no-undef': 'warn',
