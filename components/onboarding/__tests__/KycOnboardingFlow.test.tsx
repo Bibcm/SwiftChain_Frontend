@@ -55,6 +55,19 @@ describe('KycOnboardingFlow', () => {
     expect(await screen.findByText(/must not exceed 5MB/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['front.exe', 'application/pdf', ['x'], /must be PDF, JPG, or PNG/],
+    ['front.png', 'application/pdf', ['x'], /must be PDF, JPG, or PNG/],
+    ['front.pdf', 'application/pdf', [], /is empty/],
+  ])('rejects %s (%s)', async (name, type, parts, message) => {
+    render(<KycOnboardingFlow />);
+    await userEvent.upload(screen.getByLabelText(/front/), new File(parts, name, { type }), {
+      applyAccept: false,
+    });
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(svc.uploadDocument).not.toHaveBeenCalled();
+  });
+
   it('advances to step 2 when step 1 is complete', async () => {
     render(<KycOnboardingFlow />);
     await completeStep1();
