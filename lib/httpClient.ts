@@ -54,7 +54,13 @@ if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
       if (typeof window !== 'undefined') {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
+          // AxiosHeaders (v1.x) supports direct assignment, but set() is the
+          // canonical API and keeps behaviour identical across versions.
+          if (typeof config.headers?.set === 'function') {
+            config.headers.set('Authorization', `Bearer ${token}`);
+          } else {
+            config.headers.Authorization = `Bearer ${token}`;
+          }
         }
       }
 
@@ -66,7 +72,7 @@ if (httpClient.interceptors?.request && httpClient.interceptors?.response) {
   httpClient.interceptors.response.use(
     (response: AxiosResponse) => response,
     (error: AxiosError) => {
-      if (!axios.isCancel?.(error)) {
+      if (!isCancel(error)) {
         track('api_request_failed', {
           method: (error.config?.method ?? 'get').toUpperCase(),
           path: normalizeApiPath(error.config?.url),

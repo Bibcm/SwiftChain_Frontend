@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { CheckCircle2, Circle, AlertCircle, Loader } from 'lucide-react';
+import { CircleCheck, Circle, CircleAlert, LoaderCircle } from 'lucide-react';
 import { useMilestoneTimeline } from '@/hooks/useMilestoneTimeline';
 import type { Milestone } from '@/services/milestoneService';
 
@@ -44,7 +44,7 @@ export function MilestoneTimeline({
     return (
       <div className={`flex items-center justify-center p-8 ${className}`}>
         <div className="flex flex-col items-center gap-2">
-          <Loader className="h-8 w-8 animate-spin text-blue-500" />
+          <LoaderCircle className="h-8 w-8 animate-spin text-blue-500" />
           <p className="text-sm text-gray-600 dark:text-gray-400">Loading milestone timeline...</p>
         </div>
       </div>
@@ -56,7 +56,7 @@ export function MilestoneTimeline({
     return (
       <div className={`rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950 ${className}`}>
         <div className="flex gap-3">
-          <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-600 dark:text-red-400" />
+          <CircleAlert className="h-5 w-5 flex-shrink-0 text-red-600 dark:text-red-400" />
           <div className="flex-1">
             <h3 className="font-medium text-red-900 dark:text-red-100">Error Loading Timeline</h3>
             <p className="text-sm text-red-700 dark:text-red-200">{error.message}</p>
@@ -125,7 +125,7 @@ export function MilestoneTimeline({
                   }`}
                 >
                   {isCompleted ? (
-                    <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
+                    <CircleCheck className="h-6 w-6 text-green-600 dark:text-green-400" />
                   ) : isCurrent ? (
                     <div className="relative flex h-full w-full items-center justify-center">
                       <div className="absolute h-full w-full rounded-full border-2 border-blue-500 opacity-75 dark:border-blue-400" />

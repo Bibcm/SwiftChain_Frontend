@@ -1,9 +1,9 @@
 'use client';
 
 import {
-  CheckCircle2,
+  CircleCheck,
+  CircleGauge,
   DollarSign,
-  Gauge,
   RefreshCw,
   Star,
   Timer,
@@ -28,7 +28,7 @@ function Metric({
   label: string;
   value: string;
   detail: string;
-  icon: typeof Gauge;
+  icon: typeof CircleGauge;
 }) {
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -110,7 +110,7 @@ export function PerformanceMetricsDashboard() {
               label="Delivery success"
               value={`${performance.deliverySuccessRate.toFixed(1)}%`}
               detail={`${performance.completedDeliveries.toLocaleString()} completed deliveries`}
-              icon={CheckCircle2}
+              icon={CircleCheck}
             />
             <Metric
               label="Average delivery time"

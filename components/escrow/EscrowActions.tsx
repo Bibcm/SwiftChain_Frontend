@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleDollarSign, Loader2, Lock, Unlock } from 'lucide-react';
+import { CircleDollarSign, LoaderCircle, Lock, Unlock } from 'lucide-react';
 import { useEscrowActions } from '@/hooks/useEscrowActions';
 
 export function EscrowActions({ shipmentId }: { shipmentId: string }) {
@@ -17,7 +17,7 @@ export function EscrowActions({ shipmentId }: { shipmentId: string }) {
   if (isLoading) {
     return (
       <section className="mt-6 flex min-h-36 items-center justify-center border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+        <LoaderCircle className="h-5 w-5 animate-spin text-blue-600" />
         <span className="ml-2 text-sm text-slate-500">Loading escrow...</span>
       </section>
     );
