@@ -38,9 +38,9 @@ export function ThemeToggle() {
     >
       {mounted ? (
         isDark ? (
-          <Sun className={iconClassName} />
+          <Sun className={iconClassName} aria-hidden="true" />
         ) : (
-          <Moon className={iconClassName} />
+          <Moon className={iconClassName} aria-hidden="true" />
         )
       ) : (
         // Render a neutral placeholder that matches on server and initial client render

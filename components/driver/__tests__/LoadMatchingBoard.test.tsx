@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LoadMatchingBoard } from '@/components/driver/LoadMatchingBoard';
@@ -220,5 +220,70 @@ describe('LoadMatchingBoard', () => {
         expect.anything()
       )
     );
+  });
+
+  describe('auto-refresh', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      mockedLoadMatchingService.getContracts.mockResolvedValue(CONTRACTS);
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    const calls = () => mockedLoadMatchingService.getContracts.mock.calls.length;
+
+    async function renderLoaded() {
+      const view = renderWithClient();
+      await advance(0);
+      return view;
+    }
+
+    it('does not poll until the toggle is switched on', async () => {
+      await renderLoaded();
+
+      await advance(90_000);
+
+      expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+      expect(calls()).toBe(1);
+    });
+
+    it('polls every 30 seconds while on and stops when switched off', async () => {
+      await renderLoaded();
+      fireEvent.click(screen.getByRole('switch'));
+
+      await advance(29_000);
+      expect(calls()).toBe(1);
+      await advance(1_000);
+      expect(calls()).toBe(2);
+      await advance(30_000);
+      expect(calls()).toBe(3);
+
+      fireEvent.click(screen.getByRole('switch'));
+      await advance(90_000);
+      expect(calls()).toBe(3);
+    });
+
+    it('stops polling when the board unmounts', async () => {
+      const { unmount } = await renderLoaded();
+      fireEvent.click(screen.getByRole('switch'));
+
+      unmount();
+      await advance(90_000);
+
+      expect(calls()).toBe(1);
+    });
+
+    it('keeps the loaded contracts when a refresh fails', async () => {
+      await renderLoaded();
+      fireEvent.click(screen.getByRole('switch'));
+      mockedLoadMatchingService.getContracts.mockRejectedValue(new Error('Network error'));
+
+      await advance(30_000);
+      await advance(1_000);
+
+      expect(screen.getByText('Accra to Kumasi')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Could not refresh loads');
+    });
   });
 });

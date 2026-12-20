@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import type { ZodType } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 import { genericProfileFormSchema } from '@/lib/validation/schemas';
 import { validateField, validateWithSchema } from '@/lib/validation/validate';
 
@@ -11,8 +11,8 @@ type FormValues = Record<string, FormValue>;
 
 interface UseFormValidationProps {
   /** Zod schema used for validation. Defaults to the generic profile form schema. */
-  schema?: ZodType<any, any, any>;
-  onSubmit: (data: Record<string, any>) => Promise<void>;
+  schema?: ZodType<FormValues, ZodTypeDef, unknown>;
+  onSubmit: (_data: FormValues) => Promise<void>;
 }
 
 interface UseFormValidationReturn {

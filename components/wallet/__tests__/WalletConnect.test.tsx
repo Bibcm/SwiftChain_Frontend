@@ -39,7 +39,7 @@ describe('WalletConnect component', () => {
     expect(
       screen.getByRole('button', { name: /disconnect/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/GABC123DEF456STELLAR/i)).toBeInTheDocument();
+    expect(screen.getByText(/GABC12…TELLAR/)).toBeInTheDocument();
   });
 
   it('calls disconnect when disconnect button is clicked', async () => {

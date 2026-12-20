@@ -314,15 +314,24 @@ describe('useBulkUploadZone', () => {
         await result.current.addFiles([file]);
       });
 
+      let resolveUpload: (_value: unknown) => void = () => {};
       (bulkUploadService.uploadBulkFile as jest.Mock).mockImplementation(
-        () => new Promise((resolve) => setTimeout(() => resolve({ success: true }), 100)),
+        () => new Promise((resolve) => { resolveUpload = resolve; }),
       );
 
-      const uploadPromise = act(async () => {
-        await result.current.uploadAll('shipments');
+      let uploadPromise: Promise<void> = Promise.resolve();
+      act(() => {
+        uploadPromise = result.current.uploadAll('shipments');
       });
 
-      expect(result.current.isUploading).toBe(false); // After awaiting
+      expect(result.current.isUploading).toBe(true);
+
+      await act(async () => {
+        resolveUpload({ success: true });
+        await uploadPromise;
+      });
+
+      expect(result.current.isUploading).toBe(false);
     });
   });
 

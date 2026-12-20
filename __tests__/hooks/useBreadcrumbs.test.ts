@@ -25,7 +25,7 @@ describe('useBreadcrumbs', () => {
 
     const { result } = renderHook(() => useBreadcrumbs());
 
-    expect(result.current).toEqual([
+    expect(result.current.breadcrumbs).toEqual([
       {
         label: 'Home',
         href: '/',
@@ -39,13 +39,13 @@ describe('useBreadcrumbs', () => {
 
     const { result } = renderHook(() => useBreadcrumbs());
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Home',
       href: '/',
       isLast: false,
     });
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Dashboard',
       href: '/dashboard',
       isLast: true,
@@ -57,7 +57,7 @@ describe('useBreadcrumbs', () => {
 
     const { result } = renderHook(() => useBreadcrumbs());
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'My Page Name',
       href: '/my-page-name',
       isLast: true,
@@ -73,19 +73,19 @@ describe('useBreadcrumbs', () => {
     // Wait for async resolution
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Home',
       href: '/',
       isLast: false,
     });
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Deliveries',
       href: '/deliveries',
       isLast: false,
     });
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Order #12345',
       href: '/deliveries/123e4567-e89b-12d3-a456-426614174000',
       isLast: true,
@@ -100,7 +100,7 @@ describe('useBreadcrumbs', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Contract #42',
       href: '/escrow/42',
       isLast: true,
@@ -118,7 +118,7 @@ describe('useBreadcrumbs', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     // Should still have breadcrumbs, but with ID fallback
-    expect(result.current.length).toBeGreaterThan(0);
+    expect(result.current.breadcrumbs.length).toBeGreaterThan(0);
   });
 
   it('should update breadcrumbs when pathname changes', async () => {
@@ -129,7 +129,7 @@ describe('useBreadcrumbs', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    const result = renderHook(() => useBreadcrumbs()).result.current;
+    const result = renderHook(() => useBreadcrumbs()).result.current.breadcrumbs;
     expect(result).toContainEqual({
       label: 'Dashboard',
       href: '/dashboard',
@@ -144,25 +144,25 @@ describe('useBreadcrumbs', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    expect(result.current[0]).toEqual({
+    expect(result.current.breadcrumbs[0]).toEqual({
       label: 'Home',
       href: '/',
       isLast: false,
     });
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Dashboard',
       href: '/dashboard',
       isLast: false,
     });
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Driver',
       href: '/dashboard/driver',
       isLast: false,
     });
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'Jobs',
       href: '/dashboard/driver/jobs',
       isLast: true,
@@ -188,7 +188,7 @@ describe('useBreadcrumbs', () => {
 
     const { result } = renderHook(() => useBreadcrumbs());
 
-    expect(result.current).toContainEqual({
+    expect(result.current.breadcrumbs).toContainEqual({
       label: 'My Special Route Name',
       href: '/my_special-route_name',
       isLast: true,

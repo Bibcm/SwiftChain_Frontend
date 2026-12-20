@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useAnalyticsCharts } from '@/hooks/useAnalyticsCharts';
 import { chartService } from '@/services/chartService';
 
@@ -75,16 +75,17 @@ describe('useAnalyticsCharts', () => {
 
     const { result } = renderHook(() => useAnalyticsCharts());
 
-    result.current.loadChart('price');
+    let loadPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      loadPromise = result.current.loadChart('price');
+    });
 
     expect(result.current.charts.get('price')?.isLoading).toBe(true);
 
-    await waitFor(
-      () => {
-        expect(result.current.charts.get('price')?.isLoading).toBe(false);
-      },
-      { timeout: 200 }
-    );
+    await act(async () => {
+      await loadPromise;
+    });
+    expect(result.current.charts.get('price')?.isLoading).toBe(false);
   });
 
   it('should handle load errors', async () => {
@@ -152,12 +153,16 @@ describe('useAnalyticsCharts', () => {
   it('should clear all charts', () => {
     const { result } = renderHook(() => useAnalyticsCharts());
 
-    result.current.loadChart('price');
-    result.current.loadChart('statistics');
+    act(() => {
+      void result.current.loadChart('price');
+      void result.current.loadChart('statistics');
+    });
 
     expect(result.current.charts.size).toBeGreaterThan(0);
 
-    result.current.clearCharts();
+    act(() => {
+      result.current.clearCharts();
+    });
 
     expect(result.current.charts.size).toBe(0);
     expect(mockChartService.clearCache).toHaveBeenCalled();
@@ -187,8 +192,12 @@ describe('useAnalyticsCharts', () => {
 
     const { result } = renderHook(() => useAnalyticsCharts());
 
-    result.current.loadChart('price');
-    result.current.loadChart('statistics');
+    await act(async () => {
+      await Promise.all([
+        result.current.loadChart('price'),
+        result.current.loadChart('statistics'),
+      ]);
+    });
 
     await waitFor(() => {
       expect(result.current.charts.size).toBe(2);

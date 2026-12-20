@@ -19,10 +19,8 @@ import { ArrowUp, ArrowDown, Download, MapPin } from 'lucide-react';
 import {
   DndContext,
   DragEndEvent,
-  useSortable,
-  SortableContext,
 } from '@dnd-kit/core';
-import { arrayMove } from '@dnd-kit/utilities';
+import { useSortable, SortableContext, arrayMove } from '@dnd-kit/sortable';
 import { useRouteOptimization } from '@/hooks/useRouteOptimization';
 import type { OptimizerWaypoint, OptimizedRouteExport } from '@/types/routeOptimizer';
 

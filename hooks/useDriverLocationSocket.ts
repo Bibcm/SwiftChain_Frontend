@@ -159,12 +159,25 @@ export function useDriverLocationSocket(
 
   /**
    * Handles connection status changes.
+   *
+   * On reconnect the socket may have missed location updates while the
+   * transport was down, so the interpolation state is reset to the last
+   * known target. The next fix then snaps into place instead of animating
+   * across stale coordinates.
    */
   const handleConnectionStatusChange = useCallback(
     (status: ConnectionStatus) => {
       setConnectionStatus(status);
       if (status === 'connected') {
         setError(null);
+      } else if (status === 'reconnecting') {
+        const state = locationStateRef.current;
+        if (state.animationFrameId !== null) {
+          cancelAnimationFrame(state.animationFrameId);
+          state.animationFrameId = null;
+        }
+        state.current = { ...state.target };
+        state.hasFix = false;
       }
     },
     [],
@@ -201,7 +214,7 @@ export function useDriverLocationSocket(
       onError: handleError,
     });
 
-    // Ensure the service is connected
+    // Ensure the service is connected (reconnect is handled by the service)
     if (!driverTrackingService.isConnected) {
       driverTrackingService.connect();
     }

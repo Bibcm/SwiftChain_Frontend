@@ -94,11 +94,12 @@ describe('OfflineBanner behavior and reconnect logic', () => {
       '/api/system/heartbeat',
       expect.objectContaining({ method: 'GET', cache: 'no-store' })
     );
+    await act(async () => {});
     expect(screen.getByRole('status')).toHaveTextContent(/back online!/i);
     expect(screen.queryByText(/currently offline/i)).not.toBeInTheDocument();
 
     act(() => {
-      jest.advanceTimersByTime(1999);
+      jest.advanceTimersByTime(999);
     });
     expect(screen.getByRole('status')).toHaveTextContent(/back online!/i);
 

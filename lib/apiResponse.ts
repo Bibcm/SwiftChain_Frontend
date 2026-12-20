@@ -13,7 +13,7 @@
  */
 
 import axios from 'axios';
-import { ZodError, type ZodType } from 'zod';
+import { ZodError, type ZodType, type ZodTypeDef } from 'zod';
 
 /** Standard backend response envelope. */
 export interface ApiEnvelope<T> {
@@ -44,7 +44,7 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode | string;
   readonly status?: number;
   readonly fieldErrors: Record<string, string[]>;
-  readonly cause?: unknown;
+  override readonly cause?: unknown;
 
   constructor(
     message: string,
@@ -182,7 +182,7 @@ export function getErrorMessage(error: unknown, fallback = DEFAULT_ERROR_MESSAGE
  */
 export function mapResponse<Out, In = unknown>(
   raw: unknown,
-  schema: ZodType<Out, any, In>,
+  schema: ZodType<Out, ZodTypeDef, In>,
 ): Out {
   const result = schema.safeParse(raw);
   if (!result.success) throw toApiError(result.error);
@@ -194,9 +194,12 @@ export function mapResponse<Out, In = unknown>(
  * - `success: false` -> throws `ApiError` carrying message/code/field errors
  * - with a schema -> validates `data` through `mapResponse`
  */
-export function unwrapEnvelope<Out>(envelope: unknown, schema: ZodType<Out, any, any>): Out;
+export function unwrapEnvelope<Out>(envelope: unknown, schema: ZodType<Out, ZodTypeDef, unknown>): Out;
 export function unwrapEnvelope<T = unknown>(envelope: unknown): T;
-export function unwrapEnvelope(envelope: unknown, schema?: ZodType<unknown, any, any>): unknown {
+export function unwrapEnvelope(
+  envelope: unknown,
+  schema?: ZodType<unknown, ZodTypeDef, unknown>,
+): unknown {
   if (!isRecord(envelope) || typeof envelope.success !== 'boolean') {
     throw new ApiError('The server returned an invalid response.', {
       code: 'RESPONSE_MAPPING_ERROR',

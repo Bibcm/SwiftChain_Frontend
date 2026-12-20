@@ -1,13 +1,35 @@
+import { z } from 'zod';
+
+/**
+ * Zod schema for the escrow status wire value returned by the backend API.
+ */
+export const escrowStatusSchema = z.enum([
+  'released',
+  'locked',
+  'pending',
+  'Unknown',
+]);
+
+/**
+ * Escrow status union derived from the wire schema.
+ */
+export type EscrowStatus = z.infer<typeof escrowStatusSchema>;
+
+/**
+ * Zod schema for the escrow details wire shape fetched from the backend API.
+ */
+export const escrowDetailsSchema = z.object({
+  requiredSignatures: z.number(),
+  currentSignatures: z.number(),
+  isReleased: z.boolean(),
+  signers: z.array(z.string()),
+  status: escrowStatusSchema,
+});
+
 /**
  * Represents the details of an escrow contract fetched from the blockchain.
  */
-export interface EscrowDetails {
-  requiredSignatures: number;
-  currentSignatures: number;
-  isReleased: boolean;
-  signers: string[];
-  status: 'released' | 'locked' | 'pending' | 'Unknown';
-}
+export type EscrowDetails = z.infer<typeof escrowDetailsSchema>;
 
 /**
  * Parameters for locking escrow funds.

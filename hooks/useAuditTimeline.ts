@@ -35,6 +35,7 @@ export function useAuditTimeline(deliveryId: string | null): UseAuditTimelineRes
     }
 
     let cancelled = false;
+    setIsLoading(true);
 
     auditService
       .getDeliveryAuditTimeline(deliveryId)
@@ -58,10 +59,9 @@ export function useAuditTimeline(deliveryId: string | null): UseAuditTimelineRes
         }
       });
 
-    // Start loading after kicking off the request
-    Promise.resolve().then(() => { if (!cancelled) setIsLoading(true); });
-
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [deliveryId]);
 
   const refresh = useCallback(async () => {

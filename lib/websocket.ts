@@ -107,6 +107,8 @@ class SocketService {
 
     this.setStatus('connecting');
 
+    // socket.io-client v5: reconnection options live on the Manager and are
+    // passed through `io()` as part of ManagerOptions & SocketOptions.
     const options: Partial<ManagerOptions & SocketOptions> = {
       auth: { token },
       transports: ['websocket'],
@@ -127,6 +129,8 @@ class SocketService {
     });
 
     s.on('disconnect', (reason) => {
+      // v5 keeps the same disconnect reason strings; only an explicit client
+      // disconnect should be treated as a terminal state.
       if (reason === 'io client disconnect') {
         this.setStatus('disconnected', null);
       } else {
@@ -135,25 +139,29 @@ class SocketService {
     });
 
     s.on('connect_error', (error: Error) => {
+      // v5 emits connect_error for both initial and reconnection failures.
+      this._lastError = error;
       this.setStatus('error', error);
     });
 
-    if (s.io && typeof s.io.on === 'function') {
-      s.io.on('reconnect_attempt', (attempt: number) => {
+    const manager = s.io;
+    if (manager && typeof manager.on === 'function') {
+      // Manager-level reconnection events (unchanged names in v5).
+      manager.on('reconnect_attempt', (attempt: number) => {
         this._reconnectAttempts = attempt;
         this.setStatus('reconnecting', null);
       });
 
-      s.io.on('reconnect', () => {
+      manager.on('reconnect', () => {
         this._reconnectAttempts = 0;
         this.setStatus('connected', null);
       });
 
-      s.io.on('reconnect_error', (error: Error) => {
+      manager.on('reconnect_error', (error: Error) => {
         this._lastError = error;
       });
 
-      s.io.on('reconnect_failed', () => {
+      manager.on('reconnect_failed', () => {
         this.setStatus('error', new Error('Max reconnection attempts reached'));
       });
     }
@@ -166,7 +174,13 @@ class SocketService {
     if (this.socket) {
       this._reconnectAttempts = 0;
       this.setStatus('reconnecting', null);
-      this.socket.connect();
+      // In v5, connect() on a disconnected socket re-opens the underlying
+      // Manager, which restarts the backoff reconnection sequence.
+      if (this.socket.io && typeof this.socket.io.open === 'function') {
+        this.socket.io.open();
+      } else {
+        this.socket.connect();
+      }
     } else if (this._lastToken) {
       this.connectSocket(this._lastToken);
     }
@@ -174,6 +188,8 @@ class SocketService {
 
   disconnectSocket() {
     if (this.socket) {
+      // v5: disconnect() closes the socket and its Manager, cancelling any
+      // pending reconnection attempts.
       this.socket.disconnect();
       this.socket = null;
     }
