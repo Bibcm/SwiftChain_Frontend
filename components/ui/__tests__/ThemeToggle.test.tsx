@@ -13,10 +13,10 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme } from 'next-themes';
 
 // Mock the useTheme hook
-jest.mock('@/hooks/useTheme');
+jest.mock('next-themes', () => ({ useTheme: jest.fn() }));
 
 const mockUseTheme = useTheme as jest.MockedFunction<typeof useTheme>;
 
@@ -35,7 +35,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -48,7 +48,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -61,7 +61,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -78,7 +78,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -95,7 +95,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       const { container } = render(<ThemeToggle />);
@@ -111,7 +111,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       const { container } = render(<ThemeToggle />);
@@ -127,7 +127,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -145,7 +145,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       const user = userEvent.setup();
@@ -166,7 +166,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       rerender(<ThemeToggle />);
@@ -182,7 +182,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       rerender(<ThemeToggle />);
@@ -202,7 +202,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       rerender(<ThemeToggle />);
@@ -218,7 +218,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       rerender(<ThemeToggle />);
@@ -237,7 +237,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       const { container } = render(<ThemeToggle />);
@@ -252,7 +252,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       const { container } = render(<ThemeToggle />);
@@ -276,7 +276,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -296,7 +296,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -320,7 +320,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       const user = userEvent.setup();
@@ -337,7 +337,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       rerender(<ThemeToggle />);
@@ -353,7 +353,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'dark',
         theme: 'dark',
-        toggleTheme: jest.fn(),
+        setTheme: jest.fn(),
       } as any);
 
       render(<ThemeToggle />);
@@ -373,7 +373,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: 'light',
         theme: 'light',
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       const user = userEvent.setup();
@@ -399,7 +399,7 @@ describe('ThemeToggle Component', () => {
       mockUseTheme.mockReturnValue({
         resolvedTheme: theme as any,
         theme: theme as any,
-        toggleTheme: mockToggleTheme,
+        setTheme: mockToggleTheme,
       } as any);
 
       rerender(<ThemeToggle />);
@@ -414,7 +414,7 @@ describe('ThemeToggle Component', () => {
         mockUseTheme.mockReturnValue({
           resolvedTheme: theme as any,
           theme: theme as any,
-          toggleTheme: mockToggleTheme,
+          setTheme: mockToggleTheme,
         } as any);
 
         rerender(<ThemeToggle />);

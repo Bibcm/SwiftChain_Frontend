@@ -1,7 +1,7 @@
 import type { Config } from 'jest';
 
 const config: Config = {
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/jest.environment.js',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: {
     '\\.css$': '<rootDir>/__tests__/__mocks__/styleMock.js',
@@ -18,7 +18,22 @@ const config: Config = {
         },
       },
     ],
+    '^.+\\.m?jsx?$': [
+      'ts-jest',
+      {
+        tsconfig: {
+          allowJs: true,
+          jsx: 'react-jsx',
+          moduleResolution: 'node',
+          ignoreDeprecations: '5.0',
+        },
+      },
+    ],
   },
+  // A few dependencies are published as ESM only and must be transpiled.
+  transformIgnorePatterns: [
+    '/node_modules/(?!(\\.pnpm/[^/]+/node_modules/)?(react-leaflet|@react-leaflet|leaflet|@stellar)/)',
+  ],
   testMatch: ['**/__tests__/**/*.test.ts', '**/__tests__/**/*.test.tsx'],
 };
 

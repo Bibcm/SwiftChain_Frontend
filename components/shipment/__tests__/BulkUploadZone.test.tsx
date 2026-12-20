@@ -46,8 +46,7 @@ describe('BulkUploadZone Component', () => {
     it('should show file input on click', async () => {
       render(<BulkUploadZone />);
 
-      const dropzone = screen.getByText(/Drag and drop CSV or XLSX files here/i).closest('div');
-      const fileInput = dropzone?.querySelector('input[type="file"]') as HTMLInputElement;
+      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
 
       expect(fileInput).toBeInTheDocument();
       expect(fileInput.accept).toBeDefined();
@@ -63,14 +62,17 @@ describe('BulkUploadZone Component', () => {
 
   describe('Drag and Drop Interactions', () => {
     it('should accept CSV and XLSX files', async () => {
+      const addFiles = jest.fn();
       mockUseBulkUploadZone.mockReturnValue({
         ...defaultHookReturn,
-        addFiles: jest.fn(),
+        addFiles,
       });
 
       render(<BulkUploadZone />);
 
-      const dropzone = screen.getByText(/Drag and drop CSV or XLSX files here/i).closest('div');
+      const dropzone = screen
+        .getByText(/Drag and drop CSV or XLSX files here/i)
+        .closest('div[class*="border-dashed"]') as HTMLElement;
 
       if (dropzone) {
         const csvFile = new File(['col1,col2\nval1,val2'], 'test.csv', { type: 'text/csv' });
@@ -83,14 +85,16 @@ describe('BulkUploadZone Component', () => {
           },
         });
 
-        expect(defaultHookReturn.addFiles).toHaveBeenCalled();
+        await waitFor(() => expect(addFiles).toHaveBeenCalled());
       }
     });
 
-    it('should show visual feedback when dragging', () => {
+    it('should show visual feedback when dragging', async () => {
       render(<BulkUploadZone />);
 
-      const dropzone = screen.getByText(/Drag and drop CSV or XLSX files here/i).closest('div');
+      const dropzone = screen
+        .getByText(/Drag and drop CSV or XLSX files here/i)
+        .closest('div[class*="border-dashed"]') as HTMLElement;
 
       if (dropzone) {
         fireEvent.dragEnter(dropzone, {
@@ -100,7 +104,7 @@ describe('BulkUploadZone Component', () => {
           },
         });
 
-        expect(screen.getByText(/Drop files here/i)).toBeInTheDocument();
+        expect(await screen.findByText(/Drop files here/i)).toBeInTheDocument();
       }
     });
   });
@@ -305,9 +309,9 @@ describe('BulkUploadZone Component', () => {
         isUploading: true,
       });
 
-      render(<BulkUploadZone />);
+      const { container } = render(<BulkUploadZone />);
 
-      expect(screen.getByText(/Uploading.../i)).toBeInTheDocument();
+      expect(container.querySelector('.animate-spin')).toBeInTheDocument();
     });
   });
 
@@ -363,13 +367,12 @@ describe('BulkUploadZone Component', () => {
 
       mockUseBulkUploadZone.mockReturnValue({
         ...defaultHookReturn,
-        files: [mockFile],
+        files: [mockFile, { ...mockFile, uploadStatus: 'pending' as const }],
         isUploading: true,
       });
 
       render(<BulkUploadZone />);
 
-      // Check if uploading message is shown instead of upload button
       expect(screen.getByText(/Uploading.../i)).toBeInTheDocument();
     });
   });

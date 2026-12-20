@@ -55,7 +55,10 @@ export function AuditTimeline({ deliveryId, onRefresh }: AuditTimelineProps) {
 
       {/* Error State */}
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20"
+        >
           <div className="flex gap-3">
             <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-600 dark:text-red-400" />
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
@@ -143,7 +146,7 @@ export function AuditTimeline({ deliveryId, onRefresh }: AuditTimelineProps) {
 
                   {/* Event Type Badge */}
                   <div className="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                    {event.eventType.replace('-', ' ').toUpperCase()}
+                    {event.eventType.replace(/-/g, ' ').toUpperCase()}
                   </div>
 
                   {/* Timestamp */}

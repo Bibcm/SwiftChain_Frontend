@@ -94,9 +94,11 @@ class ToastService {
    * @param config - Toast configuration
    */
   private emit(config: ToastConfig): void {
-    // Ensure duration is set
+    // Ensure the fields every listener relies on are set
     const finalConfig: ToastConfig = {
       ...config,
+      variant: config.variant ?? 'default',
+      message: config.message ?? config.title ?? '',
       duration: config.duration ?? this.DEFAULT_DURATION,
     };
 

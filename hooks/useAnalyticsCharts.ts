@@ -49,33 +49,35 @@ export function useAnalyticsCharts(): UseAnalyticsChartsResult {
    * Initialize or get chart state.
    */
   const getOrCreateChart = useCallback((chartType: ChartType): AnalyticsChart => {
-    if (charts.has(chartType)) {
-      return charts.get(chartType)!;
-    }
-
-    const newChart: AnalyticsChart = {
-      type: chartType,
-      isLoading: false,
-      isError: false,
-      error: null,
-      data: null,
-    };
-
-    setCharts((prev) => new Map(prev).set(chartType, newChart));
-    return newChart;
+    return (
+      charts.get(chartType) ?? {
+        type: chartType,
+        isLoading: false,
+        isError: false,
+        error: null,
+        data: null,
+      }
+    );
   }, [charts]);
 
   /**
-   * Update chart state.
+   * Update chart state. Merges into the latest map inside the state updater so
+   * concurrent loads for different chart types cannot clobber each other.
    */
   const updateChart = useCallback((chartType: ChartType, updates: Partial<AnalyticsChart>) => {
     setCharts((prev) => {
       const updated = new Map(prev);
-      const current = updated.get(chartType) || getOrCreateChart(chartType);
+      const current = updated.get(chartType) ?? {
+        type: chartType,
+        isLoading: false,
+        isError: false,
+        error: null,
+        data: null,
+      };
       updated.set(chartType, { ...current, ...updates });
       return updated;
     });
-  }, [getOrCreateChart]);
+  }, []);
 
   /**
    * Load chart data from the backend.

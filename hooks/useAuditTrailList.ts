@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { endOfDay, isAfter, isBefore, isValid, parseISO, startOfDay } from 'date-fns';
 import { toast } from 'sonner';
 import { auditTrailService } from '@/services/auditTrailService';
 import type { AuditTrailEvent, AuditTrailSortOrder } from '@/types/auditTrail';
@@ -18,6 +19,15 @@ export interface UseAuditTrailResult {
   sortOrder: AuditTrailSortOrder;
   setSortOrder: (_order: AuditTrailSortOrder) => void;
   toggleSortOrder: () => void;
+  /** Inclusive start of the date filter (`YYYY-MM-DD`), or an empty string. */
+  startDate: string;
+  setStartDate: (_date: string) => void;
+  /** Inclusive end of the date filter (`YYYY-MM-DD`), or an empty string. */
+  endDate: string;
+  setEndDate: (_date: string) => void;
+  /** True when either end of the date range is set. */
+  hasDateFilter: boolean;
+  resetDateRange: () => void;
   isLoading: boolean;
   isRefetching: boolean;
   error: string | null;
@@ -45,6 +55,15 @@ export function sortAuditEvents(
   });
 }
 
+/** Keeps events inside the inclusive `[startDate, endDate]` day range. */
+function inDateRange(event: AuditTrailEvent, from: Date | null, through: Date | null): boolean {
+  const timestamp = parseISO(event.timestamp);
+  if (!isValid(timestamp)) return !from && !through;
+  if (from && isBefore(timestamp, from)) return false;
+  if (through && isAfter(timestamp, through)) return false;
+  return true;
+}
+
 /**
  * useAuditTrailList — immutable blockchain events for a delivery, in chronological order.
  *
@@ -53,6 +72,8 @@ export function sortAuditEvents(
  */
 export function useAuditTrailList(deliveryId: string | null): UseAuditTrailResult {
   const [sortOrder, setSortOrder] = useState<AuditTrailSortOrder>('newest');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [copiedEventId, setCopiedEventId] = useState<string | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -62,13 +83,20 @@ export function useAuditTrailList(deliveryId: string | null): UseAuditTrailResul
     enabled: !!deliveryId,
   });
 
-  const events = useMemo(
-    () => sortAuditEvents(query.data ?? [], sortOrder),
-    [query.data, sortOrder],
-  );
+  const events = useMemo(() => {
+    const from = startDate ? startOfDay(parseISO(startDate)) : null;
+    const through = endDate ? endOfDay(parseISO(endDate)) : null;
+    const filtered = (query.data ?? []).filter((event) => inDateRange(event, from, through));
+    return sortAuditEvents(filtered, sortOrder);
+  }, [query.data, startDate, endDate, sortOrder]);
 
   const toggleSortOrder = useCallback(() => {
     setSortOrder((order) => (order === 'newest' ? 'oldest' : 'newest'));
+  }, []);
+
+  const resetDateRange = useCallback(() => {
+    setStartDate('');
+    setEndDate('');
   }, []);
 
   const { refetch } = query;
@@ -100,6 +128,12 @@ export function useAuditTrailList(deliveryId: string | null): UseAuditTrailResul
     sortOrder,
     setSortOrder,
     toggleSortOrder,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    hasDateFilter: Boolean(startDate || endDate),
+    resetDateRange,
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error: query.error ? query.error.message : null,

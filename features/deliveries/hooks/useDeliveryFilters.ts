@@ -34,7 +34,7 @@ export function useDeliveryFilters() {
     (newFilters: Partial<DeliveryFilterParams>) => {
       const params = new URLSearchParams(searchParams);
 
-      if (newFilters.search !== undefined) {
+      if ('search' in newFilters) {
         if (newFilters.search) {
           params.set('search', newFilters.search);
         } else {
@@ -42,7 +42,7 @@ export function useDeliveryFilters() {
         }
       }
 
-      if (newFilters.status !== undefined) {
+      if ('status' in newFilters) {
         if (newFilters.status) {
           params.set('status', newFilters.status);
         } else {
@@ -50,7 +50,7 @@ export function useDeliveryFilters() {
         }
       }
 
-      if (newFilters.sortBy !== undefined) {
+      if ('sortBy' in newFilters) {
         if (newFilters.sortBy) {
           params.set('sortBy', newFilters.sortBy);
         } else {

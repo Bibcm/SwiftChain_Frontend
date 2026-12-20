@@ -58,7 +58,10 @@ describe('authService', () => {
         await authService.login('test@example.com', 'wrongpassword');
         fail('Should have thrown an error');
       } catch (error: any) {
-        expect(error.response.data.message).toBe('Invalid credentials');
+        // Errors are normalized into an AuthError by the service layer.
+        expect(error.name).toBe('AuthError');
+        expect(error.message).toBe('Invalid credentials');
+        expect(error.code).toBe('SERVER_ERROR');
       }
     });
 

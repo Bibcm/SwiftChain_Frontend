@@ -1,5 +1,6 @@
 'use client';
 
+import { navigateTo, reloadPage } from '@/lib/navigation';
 import React, { Component, ReactNode } from 'react';
 import { ErrorFallbackUI } from './ErrorFallbackUI';
 import { errorLoggerService } from '@/services/errorLoggerService';
@@ -110,18 +111,14 @@ export class GlobalErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
    */
   handleGoHome = () => {
     this.resetErrorBoundary();
-    if (typeof window !== 'undefined') {
-      window.location.href = '/';
-    }
+    navigateTo('/');
   };
 
   /**
    * Reload the page
    */
   handleReload = () => {
-    if (typeof window !== 'undefined') {
-      window.location.reload();
-    }
+    reloadPage();
   };
 
   override render() {
