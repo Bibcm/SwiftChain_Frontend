@@ -109,8 +109,8 @@ class ToastService {
     const now = Date.now();
     if (
       this.lastEmitted !== null &&
-      this.lastEmitted.variant === finalConfig.variant &&
-      this.lastEmitted.message === finalConfig.message &&
+      this.lastEmitted.variant === (finalConfig.variant ?? 'default') &&
+      this.lastEmitted.message === (finalConfig.message ?? '') &&
       now - this.lastEmitted.timestamp < this.DEDUP_WINDOW
     ) {
       // Suppress duplicate toast within the dedup window

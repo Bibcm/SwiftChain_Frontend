@@ -2,6 +2,11 @@ import axios from 'axios';
 import api from '@/lib/api';
 import type { TransactionResponse } from '@/types/transaction';
 import type {
+  PendingMultiSigResponse,
+  SignMultiSigParams,
+  SignMultiSigResponse,
+} from '@/types/multiSig';
+import type {
   ConnectedWallet,
   ConnectedWalletsResponse,
   SetPrimaryWalletResponse,

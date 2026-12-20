@@ -4,7 +4,7 @@ const config: Config = {
   testEnvironment: '<rootDir>/jest.environment.js',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: {
-    '\\.(css|less|scss|sass)$': '<rootDir>/__mocks__/styleMock.js',
+    '\\.css$': '<rootDir>/__tests__/__mocks__/styleMock.js',
     '^@/(.*)$': '<rootDir>/$1',
   },
   transform: {

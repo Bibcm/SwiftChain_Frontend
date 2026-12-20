@@ -32,12 +32,11 @@ export const sessionService = {
     document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secure}`;
     if (role) document.cookie = `userRole=${encodeURIComponent(role)}; Path=/; SameSite=Lax${secure}`;
   },
+  /** Drops the connected wallet, both in memory and in persisted storage. */
   clearWalletSession() {
-    if (typeof window !== 'undefined') {
-      useWalletStore.getState().clearWalletState();
-      localStorage.removeItem(WALLET_STORAGE_KEY);
-    }
-    this.clear();
+    if (typeof window === 'undefined') return;
+    useWalletStore.getState().clearWalletState();
+    localStorage.removeItem(WALLET_STORAGE_KEY);
   },
   clear() {
     if (typeof window === 'undefined') return;

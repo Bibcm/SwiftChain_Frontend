@@ -37,9 +37,14 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
   const [error, setError] = useState<Error | null>(null);
   const [optimisticBalance, setOptimisticBalance] = useState<WalletBalance | null>(balance);
   
-  const mountRef = useRef<boolean>(true);
-  const generationRef = useRef<number>(0);
-  const fetchInProgressRef = useRef<boolean>(false);
+  const mounted = useRef<boolean>(true);
+  // Bumped per request so a slow, superseded response cannot overwrite a newer one.
+  const generation = useRef<number>(0);
+
+  const applyBalance = useCallback((next: WalletBalance | null): void => {
+    setBalance(next);
+    setOptimisticBalance(next);
+  }, []);
 
   // Reset balance to null on disconnect: clears the displayed balance, the
   // optimistic balance, and the service cache so a stale balance cannot
@@ -74,20 +79,17 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
     setError(null);
     try {
       const next = await walletService.fetchBalance(forceRefresh);
-      if (mountRef.current && generationRef.current === request) {
-        setBalance(next);
-        setOptimisticBalance(next);
-      }
+      if (mounted.current && generation.current === request) applyBalance(next);
     } catch (cause) {
       if (mountRef.current && generationRef.current === request) {
         setError(cause instanceof Error ? cause : new Error('Failed to fetch balance'));
         const cached = walletService.getCachedBalance();
-        setBalance(cached);
+        applyBalance(cached);
       }
     } finally {
       if (mountRef.current && generationRef.current === request) setIsLoading(false);
     }
-  }, []);
+  }, [applyBalance]);
 
   useEffect(() => {
     mountRef.current = true;
@@ -109,15 +111,12 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
     const request = ++generationRef.current;
     try {
       const result = await walletService.checkSufficientBalance(amount);
-      if (mountRef.current && generationRef.current === request) {
-        setBalance(result.balance);
-        setOptimisticBalance(result.balance);
-      }
+      if (mounted.current && generation.current === request) applyBalance(result.balance);
       return result;
     } finally {
       if (mountRef.current && generationRef.current === request) setIsLoading(false);
     }
-  }, [balance]);
+  }, [balance, applyBalance]);
 
   const hasSufficientBalance = useMemo(
     () => balance !== null && balance.available >= requiredAmount,

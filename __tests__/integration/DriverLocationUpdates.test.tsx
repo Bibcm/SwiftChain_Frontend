@@ -6,14 +6,18 @@
  * map re-renders the marker at the new coordinates.
  *
  * The socket is mocked at the service boundary so no real connection is
- * opened, and Leaflet is stubbed wholesale because jsdom has no layout
- * engine. The stubs surface marker centres as data attributes, so the
- * assertions describe what actually moves on the map.
+ * opened. React-Leaflet is stubbed; Leaflet and marker clustering are real,
+ * viewed at street zoom so drivers are not merged.
  */
 
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import type L from 'leaflet';
+import {
+  createTestMap,
+  driverMarkerPositions,
+} from '@/__tests__/__mocks__/leafletTestMap';
 import FleetMapClient from '@/components/fleet/FleetMapClient';
 import {
   useDriverLocations,
@@ -41,51 +45,17 @@ jest.mock('@/lib/WebSocketProvider', () => ({
   useWebSocketContext: jest.fn(),
 }));
 
-jest.mock('leaflet/dist/leaflet.css', () => ({}));
-
-jest.mock('leaflet', () => ({
-  __esModule: true,
-  default: {
-    Icon: { Default: { prototype: { _getIconUrl: () => 'icon.png' } } },
-  },
-}));
-
-const mockMapState = { zoom: 18 };
+let mockMap: L.Map;
 
 jest.mock('react-leaflet', () => {
   const ReactLib = require('react');
   return {
     __esModule: true,
-    MapContainer: ({ children, center, zoom, ...rest }: any) =>
-      ReactLib.createElement(
-        'div',
-        {
-          'data-testid': 'map-container',
-          'data-center': center.join(','),
-          'data-zoom': String(zoom),
-          'aria-label': rest['aria-label'],
-        },
-        children,
-      ),
+    MapContainer: ({ children }: any) =>
+      ReactLib.createElement('div', { 'data-testid': 'map-container' }, children),
     TileLayer: () =>
       ReactLib.createElement('div', { 'data-testid': 'tile-layer' }),
-    CircleMarker: ({ children, center, radius }: any) =>
-      ReactLib.createElement(
-        'div',
-        {
-          'data-testid': 'cluster-marker',
-          'data-center': center.join(','),
-          'data-radius': String(radius),
-        },
-        children,
-      ),
-    Tooltip: ({ children }: any) =>
-      ReactLib.createElement(
-        'div',
-        { 'data-testid': 'marker-tooltip' },
-        children,
-      ),
-    useMapEvents: () => ({ getZoom: () => mockMapState.zoom }),
+    useMap: () => mockMap,
   };
 });
 
@@ -139,9 +109,7 @@ function emit(payload: DriverLocationPayload) {
 }
 
 function markerCentres(): string[] {
-  return screen
-    .getAllByTestId('cluster-marker')
-    .map((el) => el.getAttribute('data-center') ?? '');
+  return driverMarkerPositions(mockMap);
 }
 
 // ---------------------------------------------------------------------------
@@ -151,6 +119,8 @@ function markerCentres(): string[] {
 describe('Integration: WebSocket live driver location updates', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockMap = createTestMap();
+    mockMap.setView([6.5244, 3.3792], 7, { animate: false });
     (useWebSocketContext as jest.Mock).mockReturnValue({ isConnected: true });
   });
 
