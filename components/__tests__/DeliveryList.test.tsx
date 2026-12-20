@@ -97,7 +97,7 @@ describe('DeliveryList', () => {
 
     render(<DeliveryList />, { wrapper: createWrapper() });
 
-    expect(screen.getByText('Loading deliveries...')).toBeInTheDocument();
+    expect(screen.getByText('Loading deliveries')).toBeInTheDocument();
   });
 
   it('should display error state', () => {
@@ -122,7 +122,7 @@ describe('DeliveryList', () => {
 
     render(<DeliveryList />, { wrapper: createWrapper() });
 
-    expect(screen.getByText(/Error fetching deliveries/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Failed to fetch deliveries/);
   });
 
   it('should display "No deliveries found" when data is empty', () => {
@@ -146,7 +146,7 @@ describe('DeliveryList', () => {
 
     render(<DeliveryList />, { wrapper: createWrapper() });
 
-    expect(screen.getByText('No deliveries found.')).toBeInTheDocument();
+    expect(screen.getByText('No deliveries found')).toBeInTheDocument();
   });
 
   it('should display list of deliveries', () => {

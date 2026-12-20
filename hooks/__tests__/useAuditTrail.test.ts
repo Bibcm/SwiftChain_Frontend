@@ -5,8 +5,19 @@ import { useAuditTrail } from '../useAuditTrail';
 import { auditService } from '@/services/auditService';
 import type { AuditTrailResponse, AuditEvent } from '@/types/audit';
 
-// Mock the auditService
-jest.mock('@/services/auditService');
+// Mock the auditService network call but keep the pure formatting helpers real.
+jest.mock('@/services/auditService', () => {
+  const actual = jest.requireActual('@/services/auditService');
+  return {
+    ...actual,
+    auditService: {
+      ...actual.auditService,
+      getAuditTrail: jest.fn(),
+      getEventIcon: jest.fn(actual.auditService.getEventIcon),
+      formatTimestamp: jest.fn(actual.auditService.formatTimestamp),
+    },
+  };
+});
 
 // Mock audit events
 const mockAuditEvents: AuditEvent[] = [
@@ -420,7 +431,10 @@ describe('useAuditTrail', () => {
         .mockRejectedValueOnce(error)
         .mockResolvedValueOnce(mockResponse);
 
-      const { result } = renderHook(() => useAuditTrail('delivery-1'), { wrapper });
+      const { result } = renderHook(
+        () => useAuditTrail('delivery-1', undefined, undefined, { retry: 0 }),
+        { wrapper },
+      );
 
       await waitFor(() => {
         expect(result.current.error).not.toBeNull();
@@ -488,7 +502,10 @@ describe('useAuditTrail', () => {
       const networkError = new Error('Network timeout');
       (auditService.getAuditTrail as jest.Mock).mockRejectedValue(networkError);
 
-      const { result } = renderHook(() => useAuditTrail('delivery-1'), { wrapper });
+      const { result } = renderHook(
+        () => useAuditTrail('delivery-1', undefined, undefined, { retry: 0 }),
+        { wrapper },
+      );
 
       await waitFor(() => {
         expect(result.current.error).not.toBeNull();
@@ -538,7 +555,10 @@ describe('useAuditTrail', () => {
     it('should respect hook options', async () => {
       (auditService.getAuditTrail as jest.Mock).mockResolvedValue(mockResponse);
 
-      renderHook(() => useAuditTrail('delivery-1', {}, undefined, { staleTime: 60000 }), { wrapper });
+      const { result } = renderHook(
+        () => useAuditTrail('delivery-1', {}, undefined, { staleTime: 60000 }),
+        { wrapper },
+      );
 
       await waitFor(() => {
         expect(result.current.events).toBeDefined();

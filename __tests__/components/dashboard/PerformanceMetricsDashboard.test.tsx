@@ -1,58 +1,85 @@
-import { render, screen, fireEvent, waitFor, renderHook } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PerformanceMetricsDashboard } from '@/components/dashboard/PerformanceMetricsDashboard';
-import { usePerformanceMetrics } from '@/hooks/usePerformanceMetrics';
-import api from '@/lib/api';
+import { analyticsService } from '@/services/analyticsService';
+import type { AnalyticsResponse, FleetAnalytics, PerformanceMetrics } from '@/types/analytics';
 
-jest.mock('@/lib/api', () => ({ __esModule: true, default: { get: jest.fn() } }));
+jest.mock('@/services/analyticsService', () => ({
+  analyticsService: { getFleetAnalytics: jest.fn() },
+}));
 
-const mockApi = api as jest.Mocked<typeof api>;
-const metrics = {
-  totalDeliveries: 1250,
-  completionRate: 96.4,
-  averageDeliveryMinutes: 42,
-  deliveryTimes: [{ date: '2026-01', averageMinutes: 42 }],
-  completionRates: [{ date: '2026-01', completed: 1205, cancelled: 45, rate: 96.4 }],
-  regionalVolume: [{ region: 'Lagos', volume: 700, percentage: 56 }],
-  driverRankings: [{ driverId: 'd1', driverName: 'Bola', deliveries: 120, completionRate: 98, averageDeliveryMinutes: 38, score: 97.5 }],
+const mockGetFleetAnalytics = analyticsService.getFleetAnalytics as jest.Mock;
+
+const fleet: FleetAnalytics = {
+  period: '30d',
+  utilizationRate: 82,
+  onTimeRate: 94,
+  totalMiles: 12_500,
+  fuelEfficiency: 9.1,
+  costPerMile: 1.4,
+  activeVehicles: 18,
+  totalVehicles: 22,
+  utilizationTrend: [],
+  deliveryTrend: [],
+  statusBreakdown: [],
+  recentEvents: [],
 };
 
+const performance: PerformanceMetrics = {
+  averageDeliveryTime: 4.2,
+  deliverySuccessRate: 96.4,
+  customerSatisfaction: 4.7,
+  operatingCost: 18_400,
+  activeDeliveries: 42,
+  completedDeliveries: 1205,
+  performanceTrend: [],
+  costTrend: [],
+};
+
+const response: AnalyticsResponse = { fleet, performance };
+
 function wrapper({ children }: { children: React.ReactNode }) {
-  return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+  );
 }
 
-describe('usePerformanceMetrics and PerformanceMetricsDashboard', () => {
+describe('PerformanceMetricsDashboard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockApi.get.mockResolvedValue({ data: metrics } as never);
+    mockGetFleetAnalytics.mockResolvedValue(response);
   });
 
-  it('fetches performance metrics with filter parameters', async () => {
-    const { result } = renderHook(() => usePerformanceMetrics({ region: 'Lagos', limit: 10 }), { wrapper });
-    await waitFor(() => expect(result.current.metrics).toEqual(metrics));
-    expect(mockApi.get).toHaveBeenCalledWith('/analytics/performance', { params: { region: 'Lagos', limit: 10 } });
-  });
-
-  it('renders KPI cards and all dashboard widget sections', async () => {
+  it('renders a loading status, KPI cards and widget sections', async () => {
     render(<PerformanceMetricsDashboard />, { wrapper });
+
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Performance metrics' })).toBeInTheDocument();
-    expect(screen.getByText('Total deliveries')).toBeInTheDocument();
-    expect(screen.getByText('Delivery times')).toBeInTheDocument();
-    expect(screen.getByText('Completion rates')).toBeInTheDocument();
-    expect(screen.getByText('Regional volume')).toBeInTheDocument();
-    expect(screen.getByText('Driver rankings')).toBeInTheDocument();
-    expect(screen.getByText(/Bola/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Performance metrics' }),
+    ).toBeInTheDocument();
+
+    expect(await screen.findByText('Delivery success')).toBeInTheDocument();
+    expect(screen.getByText('Average delivery time')).toBeInTheDocument();
+    expect(screen.getByText('Customer satisfaction')).toBeInTheDocument();
+    expect(screen.getByText('Operating cost')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Service quality trend chart' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Operating cost trend chart' })).toBeInTheDocument();
   });
 
-  it('shows an error and supports retrying the dashboard request', async () => {
-    mockApi.get
+  it('shows the error and refreshes on retry', async () => {
+    mockGetFleetAnalytics
       .mockRejectedValueOnce(new Error('Metrics unavailable'))
-      .mockRejectedValueOnce(new Error('Metrics unavailable'))
-      .mockResolvedValueOnce({ data: metrics } as never);
+      .mockResolvedValueOnce(response);
+
     render(<PerformanceMetricsDashboard />, { wrapper });
-    expect(await screen.findByRole('alert', {}, { timeout: 4_000 })).toHaveTextContent('Metrics unavailable');
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText(/Bola/)).toBeInTheDocument();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Metrics unavailable');
+
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Delivery success')).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

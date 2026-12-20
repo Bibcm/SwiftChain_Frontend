@@ -13,6 +13,7 @@ import {
   SocketConnectionStatus,
   SocketReconnectConfig,
 } from '@/lib/websocket';
+import { useWebSocketReconnectToast } from '@/hooks/useWebSocketReconnectToast';
 
 export interface WebSocketContextType {
   /** Whether the socket is currently connected (backwards-compatible boolean) */
@@ -58,6 +59,8 @@ export const WebSocketProvider = ({
   const [reconnectAttempts, setReconnectAttempts] = useState<number>(
     socketService.reconnectAttempts,
   );
+
+  useWebSocketReconnectToast(status);
 
   const reconnect = useCallback(() => {
     socketService.reconnect();

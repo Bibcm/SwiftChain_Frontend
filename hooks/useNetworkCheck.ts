@@ -169,11 +169,12 @@ export function useNetworkCheck(address: string | null) {
       } else {
         applyFailure(response.message || 'Failed to check network');
       }
-    } catch (err: any) {
-      applyFailure(
-        err.response?.data?.message ||
-          'An error occurred while checking network'
-      );
+    } catch (err) {
+      const message =
+        typeof err === 'object' && err !== null && 'response' in err
+          ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      applyFailure(message || 'An error occurred while checking network');
     }
   }, [address, expectedNetwork]);
 

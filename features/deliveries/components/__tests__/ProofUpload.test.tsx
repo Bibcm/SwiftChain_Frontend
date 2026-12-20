@@ -103,10 +103,10 @@ describe('ProofUpload', () => {
 
   it('passes the selected file through the validation/upload handler', async () => {
     const user = userEvent.setup();
-    const handleFileCapture = jest.fn();
+    const stagePhoto = jest.fn();
     mockedUseProofUpload.mockReturnValue(
       makeHookState({
-        handleFileCapture,
+        stagePhoto,
       })
     );
 
@@ -121,6 +121,6 @@ describe('ProofUpload', () => {
 
     await user.upload(fileInput, file);
 
-    expect(handleFileCapture).toHaveBeenCalledWith(file);
+    expect(stagePhoto).toHaveBeenCalledWith(file);
   });
 });

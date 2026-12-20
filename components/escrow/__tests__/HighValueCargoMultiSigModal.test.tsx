@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -6,6 +7,11 @@ import {
   highValueCargoService,
   HighValueCargoServiceError,
 } from '@/services/highValueCargoService';
+import {
+  useHighValueCargoApproval,
+  type UseHighValueCargoApprovalResult,
+} from '@/hooks/useHighValueCargoApproval';
+import type { HighValueCargoApproval } from '@/types/highValueCargo';
 import {
   FIXED_NOW,
   SHIPMENT_ID,
@@ -31,7 +37,53 @@ const mockSubmitApproval = highValueCargoService.submitApproval as jest.MockedFu
   typeof highValueCargoService.submitApproval
 >;
 
-function renderModal(props: Partial<React.ComponentProps<typeof HighValueCargoMultiSigModal>> = {}) {
+jest.mock('@/hooks/useHighValueCargoApproval', () => ({
+  ...jest.requireActual('@/hooks/useHighValueCargoApproval'),
+  useHighValueCargoApproval: jest.fn(),
+}));
+
+/** Builds the hook result the modal consumes, mirroring the real hook's derivation. */
+function hookStateFor(
+  approval: HighValueCargoApproval | null,
+  overrides: Partial<UseHighValueCargoApprovalResult> = {},
+): UseHighValueCargoApprovalResult {
+  const approvedCount = approval?.signers.filter((s) => s.status === 'approved').length ?? 0;
+  const requiredSignatures = approval?.requiredSignatures ?? 0;
+  const remainingMs = approval
+    ? Math.max(0, new Date(approval.deadline).getTime() - Date.now())
+    : 0;
+  const isExpired = !!approval && (approval.status === 'expired' || remainingMs === 0);
+
+  const state: UseHighValueCargoApprovalResult = {
+    approval,
+    isLoading: false,
+    error: null,
+    refetch: jest.fn(),
+    approvedCount,
+    requiredSignatures,
+    allSignaturesCollected: !!approval && approvedCount >= requiredSignatures,
+    remainingMs,
+    isExpired,
+    acknowledged: false,
+    setAcknowledged: jest.fn(),
+    canSubmit: false,
+    isSubmitting: false,
+    submitError: null,
+    submit: jest.fn(),
+    ...overrides,
+  };
+
+  return state;
+}
+
+const submitButton = () => screen.getByRole('button', { name: 'Approve release' });
+const acknowledgement = () => screen.getByRole('checkbox');
+
+function renderModal(
+  hookState: UseHighValueCargoApprovalResult,
+  props: Partial<React.ComponentProps<typeof HighValueCargoMultiSigModal>> = {},
+) {
+  mockUseHighValueCargoApproval.mockReturnValue(hookState);
   const onClose = jest.fn();
   const onSubmitted = jest.fn();
   const queryClient = new QueryClient({
@@ -48,8 +100,15 @@ function renderModal(props: Partial<React.ComponentProps<typeof HighValueCargoMu
       />
     </QueryClientProvider>,
   );
-  return { ...utils, onClose, onSubmitted };
+  return { ...utils, onClose, onSubmitted, state: hookState };
 }
+
+const mockUseHighValueCargoApproval = useHighValueCargoApproval as jest.MockedFunction<
+  typeof useHighValueCargoApproval
+>;
+
+/** 2h 30m 15s, matching the fixed fixture clock. */
+const REMAINING_MS = 2 * 3_600_000 + 30 * 60_000 + 15_000;
 
 async function findDialog() {
   const dialog = await screen.findByRole('dialog', { name: 'High-value cargo approval' });

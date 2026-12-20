@@ -1,9 +1,11 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { motion, useInView, useMotionValue, useSpring } from 'framer-motion';
 import { Menu } from 'lucide-react';
 import { useHeroStats } from '@/hooks/useHeroStats';
+import { useHeroImage } from '@/hooks/useHeroImage';
 import type { HeroStat } from '@/services/landingService';
 
 const NAV_LINKS = ['Product', 'Fleet', 'Pricing', 'Docs'] as const;
@@ -104,6 +106,7 @@ function HeroNav() {
 
 export function HeroSection() {
   const { stats, isLoading } = useHeroStats();
+  const { image, isLoading: imageLoading } = useHeroImage();
 
   return (
     <section className="relative bg-gradient-to-b from-black via-gray-900 to-black text-white">
@@ -146,6 +149,28 @@ export function HeroSection() {
           Secure escrow • Instant settlement • Transparent logistics
         </p>
       </div>
+
+      {/* Hero Image with Next.js Image priority for LCP optimization */}
+      {image && !imageLoading && (
+        <div className="relative mx-auto max-w-5xl px-6 pb-12">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.5 }}
+          >
+            <Image
+              src={image.url}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              priority
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
+              className="rounded-xl shadow-2xl"
+            />
+          </motion.div>
+        </div>
+      )}
 
       <div className="mx-auto max-w-5xl px-6 pb-20 sm:pb-24">
         <motion.div

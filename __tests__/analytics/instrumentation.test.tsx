@@ -150,7 +150,9 @@ describe('analytics instrumentation', () => {
       const { result } = renderHook(() => useEscrowRelease());
 
       await act(async () => {
-        await result.current.confirmAndRelease('esc-1', 'del-1', 'GWALLET');
+        await expect(
+          result.current.confirmAndRelease('esc-1', 'del-1', 'GWALLET'),
+        ).rejects.toThrow();
       });
 
       expect(events.map((e) => e.name)).toEqual(['escrow_release_failed']);
@@ -164,7 +166,9 @@ describe('analytics instrumentation', () => {
       const { result } = renderHook(() => useEscrowRelease());
 
       await act(async () => {
-        await result.current.confirmAndRelease('esc-1', 'del-1', 'GWALLET');
+        await expect(
+          result.current.confirmAndRelease('esc-1', 'del-1', 'GWALLET'),
+        ).rejects.toThrow();
       });
 
       expect(events.map((e) => e.name)).toEqual(['escrow_release_failed']);

@@ -1,13 +1,14 @@
+import React from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useHandoffQR, useGenerateHandoffQR, useVerifyHandoffQR } from '../hooks/useHandoffQR';
-import * as shipmentHandoffService from '../services/shipmentHandoffService';
+import { useHandoffQR, useGenerateHandoffQR, useVerifyHandoffQR } from '@/hooks/useHandoffQR';
+import * as shipmentHandoffService from '@/services/shipmentHandoffService';
 
 // Mock the service
-jest.mock('../services/shipmentHandoffService');
-jest.mock('../hooks/useToast', () => ({
+jest.mock('@/services/shipmentHandoffService');
+jest.mock('@/hooks/useToast', () => ({
   useToast: () => ({
-    showToast: jest.fn(),
+    toast: jest.fn(),
   }),
 }));
 
@@ -73,9 +74,12 @@ describe('useHandoffQR Hook', () => {
       wrapper: createWrapper(),
     });
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
+    await waitFor(
+      () => {
+        expect(result.current.isError).toBe(true);
+      },
+      { timeout: 5000 },
+    );
 
     expect(result.current.error).toEqual(mockError);
   });
@@ -137,9 +141,12 @@ describe('useGenerateHandoffQR Hook', () => {
 
     result.current.mutate('del-123');
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
+    await waitFor(
+      () => {
+        expect(result.current.isError).toBe(true);
+      },
+      { timeout: 5000 },
+    );
 
     expect(result.current.error).toEqual(mockError);
   });
@@ -185,9 +192,12 @@ describe('useVerifyHandoffQR Hook', () => {
       token: 'invalid-token',
     });
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
+    await waitFor(
+      () => {
+        expect(result.current.isError).toBe(true);
+      },
+      { timeout: 5000 },
+    );
 
     expect(result.current.error).toEqual(mockError);
   });

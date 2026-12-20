@@ -11,7 +11,7 @@ import { boundsKey, computeBounds, isValidCoordinate } from '@/lib/mapViewport';
 import { AlertCircle, Loader2, Package } from 'lucide-react';
 
 const DEFAULT_AVERAGE_SPEED_KMH = 40;
-interface TrackingMapProps {
+export interface TrackingMapProps {
   deliveryId: string | null;
   className?: string;
   height?: string;

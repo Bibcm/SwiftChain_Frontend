@@ -183,4 +183,16 @@ describe('useKycUpload Hook', () => {
     expect(result.current.uploadProgress).toBe(0);
     expect(result.current.isUploading).toBe(false);
   });
+
+  test('should not upload a file that fails validation', async () => {
+    const { result } = renderHook(() => useKycUpload());
+
+    await act(async () => {
+      await result.current.handleFileUpload(new File(['x'], 'id.txt', { type: 'text/plain' }));
+    });
+
+    expect(kycService.kycService.uploadDocument).not.toHaveBeenCalled();
+    expect(result.current.errors).toEqual(['id.txt must be PDF, JPG, or PNG']);
+    expect(result.current.uploadedFiles).toEqual([]);
+  });
 });

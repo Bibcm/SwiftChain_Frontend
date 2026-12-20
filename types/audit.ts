@@ -136,4 +136,6 @@ export interface UseAuditTrailOptions {
   staleTime?: number;
   /** Cache time in milliseconds */
   gcTime?: number;
+  /** Number of automatic retries for failed fetches (default: 2) */
+  retry?: number;
 }
