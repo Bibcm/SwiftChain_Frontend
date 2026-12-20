@@ -2,29 +2,57 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
 import { useDriverEarnings } from '@/hooks/useDriverEarnings';
-import { earningsService } from '@/services/earningsService';
-import { useWalletStore } from '@/store/walletStore';
-import {
-  earningsSummaryFixture,
-  payoutPageOneFixture,
-  payoutPageTwoFixture,
-} from './fixtures/earningsApiResponses';
+import { driverEarningsService } from '@/services/driverEarningsService';
+import { fxService } from '@/services/fxService';
+import { invalidateWalletData } from '@/lib/cacheInvalidation';
+import { toast } from 'sonner';
+import type { DriverEarningsSummary, DriverPayout } from '@/types/driverEarnings';
 
-jest.mock('@/services/earningsService', () => {
-  const actual = jest.requireActual('@/services/earningsService');
-  return {
-    ...actual,
-    earningsService: {
-      getEarningsSummary: jest.fn(),
-      getPayoutHistory: jest.fn(),
-    },
-  };
-});
+jest.mock('@/services/driverEarningsService', () => ({
+  driverEarningsService: {
+    getSummary: jest.fn(),
+    getPayouts: jest.fn(),
+    exportPayouts: jest.fn(),
+    requestWithdrawal: jest.fn(),
+    validateWithdrawal: jest.fn(),
+    subscribeToUpdates: jest.fn(),
+  },
+}));
 
-const mockGetSummary = earningsService.getEarningsSummary as jest.Mock;
-const mockGetPayouts = earningsService.getPayoutHistory as jest.Mock;
+jest.mock('@/services/fxService', () => ({
+  fxService: { getNgnXlmRate: jest.fn() },
+  formatNgn: (value: number) => `₦${value.toFixed(2)}`,
+}));
 
-const WALLET = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H';
+jest.mock('@/lib/cacheInvalidation', () => ({
+  invalidateWalletData: jest.fn(),
+}));
+
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+
+const mockService = driverEarningsService as jest.Mocked<typeof driverEarningsService>;
+const mockFx = fxService as jest.Mocked<typeof fxService>;
+const mockInvalidate = invalidateWalletData as jest.Mock;
+const mockToast = toast as jest.Mocked<typeof toast>;
+
+const summaryFixture: DriverEarningsSummary = {
+  availableXlm: 1250.5,
+  pendingEscrowXlm: 320,
+  lifetimeEarningsXlm: 8940.75,
+  pendingEscrowCount: 2,
+  updatedAt: '2026-09-28T10:00:00.000Z',
+};
+
+const payoutsFixture: DriverPayout[] = [
+  {
+    id: 'payout-1',
+    amountXlm: 400,
+    destination: 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H',
+    status: 'completed',
+    txHash: 'b3c4d5e6f7a8',
+    createdAt: '2026-09-27T09:00:00.000Z',
+  },
+];
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -38,210 +66,143 @@ function createWrapper() {
   };
 }
 
-function connectWallet() {
-  act(() => {
-    useWalletStore.getState().setWallet(WALLET, 0);
-  });
-}
-
 describe('useDriverEarnings', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    localStorage.clear();
-    act(() => {
-      useWalletStore.getState().clearWalletState();
-    });
-    mockGetSummary.mockResolvedValue(earningsSummaryFixture);
-    mockGetPayouts.mockImplementation(({ cursor }: { cursor: string | null }) =>
-      Promise.resolve(cursor === 'cursor-page-2' ? payoutPageTwoFixture : payoutPageOneFixture),
-    );
+    mockService.getSummary.mockResolvedValue(summaryFixture);
+    mockService.getPayouts.mockResolvedValue(payoutsFixture);
+    mockService.subscribeToUpdates.mockReturnValue(jest.fn());
+    mockFx.getNgnXlmRate.mockResolvedValue({ ngnPerXlm: 1000 });
   });
 
-  it('returns the typed earnings summary fields', async () => {
-    connectWallet();
+  it('loads the earnings summary and payouts', async () => {
     const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
 
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(result.current.summary).toEqual(earningsSummaryFixture);
-    expect(result.current.available).toBe(1250.5);
-    expect(result.current.pending).toBe(320);
-    expect(result.current.total).toBe(8940.75);
-    expect(result.current.currency).toBe('XLM');
+    expect(result.current.summary).toEqual(summaryFixture);
+    expect(result.current.payouts).toEqual(payoutsFixture);
     expect(result.current.error).toBeNull();
+    expect(result.current.payoutsError).toBeNull();
   });
 
-  it('loads the first payout page and exposes whether more pages exist', async () => {
-    connectWallet();
-    const { result } = renderHook(() => useDriverEarnings({ pageSize: 2 }), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isPayoutsLoading).toBe(false));
-
-    expect(mockGetPayouts).toHaveBeenCalledWith(
-      { cursor: null, limit: 2 },
-      expect.any(AbortSignal),
-    );
-    expect(result.current.payouts.map((p) => p.id)).toEqual(['payout-3', 'payout-2']);
-    expect(result.current.hasMorePayouts).toBe(true);
-  });
-
-  it('follows the cursor when fetching more payouts', async () => {
-    connectWallet();
-    const { result } = renderHook(() => useDriverEarnings({ pageSize: 2 }), {
-      wrapper: createWrapper(),
-    });
-    await waitFor(() => expect(result.current.hasMorePayouts).toBe(true));
-
-    await act(async () => {
-      await result.current.fetchMorePayouts();
-    });
-
-    expect(mockGetPayouts).toHaveBeenLastCalledWith(
-      { cursor: 'cursor-page-2', limit: 2 },
-      expect.any(AbortSignal),
-    );
-    await waitFor(() =>
-      expect(result.current.payouts.map((p) => p.id)).toEqual([
-        'payout-3',
-        'payout-2',
-        'payout-1',
-      ]),
-    );
-    expect(result.current.hasMorePayouts).toBe(false);
-  });
-
-  it('does not request another page when the last page has been reached', async () => {
-    mockGetPayouts.mockResolvedValue(payoutPageTwoFixture);
-    connectWallet();
+  it('exposes fiat equivalents when an FX rate is available', async () => {
     const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isPayoutsLoading).toBe(false));
 
-    await act(async () => {
-      await result.current.fetchMorePayouts();
-    });
-
-    expect(mockGetPayouts).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(result.current.fiat.available).not.toBeNull());
+    expect(result.current.fiat.available).toBe('₦1250500.00');
+    expect(result.current.fiat.pendingEscrow).toBe('₦320000.00');
+    expect(result.current.fiat.lifetimeEarnings).toBe('₦8940750.00');
   });
 
-  it('tracks summary and payout errors separately', async () => {
-    mockGetSummary.mockRejectedValue(new Error('Unable to load earnings. Please try again.'));
-    mockGetPayouts.mockRejectedValue(new Error('Payout history unavailable'));
-    connectWallet();
+  it('reports summary and payout errors separately', async () => {
+    mockService.getSummary.mockRejectedValueOnce(new Error('Earnings down'));
+    mockService.getPayouts.mockRejectedValueOnce(new Error('Payout history unavailable'));
 
     const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(result.current.error).toBe('Unable to load earnings. Please try again.');
+      expect(result.current.error).toBe('Earnings down');
       expect(result.current.payoutsError).toBe('Payout history unavailable');
     });
     expect(result.current.summary).toBeNull();
     expect(result.current.payouts).toEqual([]);
   });
 
-  it('refreshEarnings refetches the summary and restarts payouts from the first page', async () => {
-    connectWallet();
-    const { result } = renderHook(() => useDriverEarnings({ pageSize: 2 }), {
-      wrapper: createWrapper(),
-    });
-    await waitFor(() => expect(result.current.hasMorePayouts).toBe(true));
-    await act(async () => {
-      await result.current.fetchMorePayouts();
-    });
+  it('exports the loaded payouts', async () => {
+    const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.payouts).toEqual(payoutsFixture));
 
-    const updated = { ...earningsSummaryFixture, available: 1500 };
-    mockGetSummary.mockResolvedValue(updated);
-    mockGetPayouts.mockClear();
+    result.current.exportPayouts();
 
-    let ok = false;
-    await act(async () => {
-      ok = await result.current.refreshEarnings();
-    });
-
-    expect(ok).toBe(true);
-    await waitFor(() => expect(result.current.available).toBe(1500));
-    await waitFor(() => expect(result.current.payouts).toHaveLength(2));
-    expect(mockGetPayouts).toHaveBeenCalledWith(
-      { cursor: null, limit: 2 },
-      expect.any(AbortSignal),
-    );
+    expect(mockService.exportPayouts).toHaveBeenCalledWith(payoutsFixture);
   });
 
-  it('reports a failed refresh without throwing', async () => {
-    connectWallet();
+  it('delegates withdrawal validation to the service with the available balance', async () => {
+    const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.summary).toEqual(summaryFixture));
+
+    result.current.validateWithdrawal(100, 'GDEST');
+
+    expect(mockService.validateWithdrawal).toHaveBeenCalledWith(100, 1250.5, 'GDEST');
+  });
+
+  it('submits a withdrawal and refreshes wallet data on success', async () => {
+    mockService.validateWithdrawal.mockReturnValue({ isValid: true });
+    mockService.requestWithdrawal.mockResolvedValue(payoutsFixture[0]);
+
     const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    mockGetSummary.mockRejectedValue(new Error('Refresh failed'));
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.withdraw({ amountXlm: 100, destination: 'GDEST' });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockService.requestWithdrawal).toHaveBeenCalledWith({
+      amountXlm: 100,
+      destination: 'GDEST',
+    });
+    expect(mockToast.success).toHaveBeenCalled();
+    expect(mockInvalidate).toHaveBeenCalled();
+  });
+
+  it('rejects an invalid withdrawal without calling the API', async () => {
+    mockService.validateWithdrawal.mockReturnValue({
+      isValid: false,
+      error: 'Insufficient balance',
+    });
+
+    const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
     let ok = true;
     await act(async () => {
-      ok = await result.current.refreshEarnings();
+      ok = await result.current.withdraw({ amountXlm: 999999, destination: 'GDEST' });
     });
 
     expect(ok).toBe(false);
-    await waitFor(() => expect(result.current.refreshError).toBe('Refresh failed'));
-    // Last good balance stays visible after a failed refresh.
-    expect(result.current.available).toBe(1250.5);
+    expect(mockService.requestWithdrawal).not.toHaveBeenCalled();
+    expect(mockToast.error).toHaveBeenCalledWith('Insufficient balance');
   });
 
-  describe('wallet disconnect', () => {
-    it('does not call the API while no wallet is connected', () => {
-      const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+  it('surfaces a failed withdrawal', async () => {
+    mockService.validateWithdrawal.mockReturnValue({ isValid: true });
+    mockService.requestWithdrawal.mockRejectedValue(new Error('Withdrawal failed'));
 
-      expect(mockGetSummary).not.toHaveBeenCalled();
-      expect(mockGetPayouts).not.toHaveBeenCalled();
-      expect(result.current.isWalletConnected).toBe(false);
-      expect(result.current.isLoading).toBe(false);
-      expect(result.current.summary).toBeNull();
-      expect(result.current.error).toBeNull();
+    const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.withdraw({ amountXlm: 100, destination: 'GDEST' });
     });
 
-    it('clears earnings when the wallet disconnects', async () => {
-      connectWallet();
-      const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
-      await waitFor(() => expect(result.current.summary).not.toBeNull());
+    expect(ok).toBe(false);
+    expect(mockToast.error).toHaveBeenCalledWith('Withdrawal failed');
+  });
 
-      act(() => {
-        useWalletStore.getState().clearWalletState();
-      });
+  it('refresh invalidates wallet data', async () => {
+    const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      expect(result.current.isWalletConnected).toBe(false);
-      expect(result.current.summary).toBeNull();
-      expect(result.current.available).toBe(0);
-      expect(result.current.payouts).toEqual([]);
-      expect(result.current.hasMorePayouts).toBe(false);
+    await act(async () => {
+      await result.current.refresh();
     });
 
-    it('refuses to refresh without a wallet', async () => {
-      const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
+    expect(mockInvalidate).toHaveBeenCalled();
+  });
 
-      let ok = true;
-      await act(async () => {
-        ok = await result.current.refreshEarnings();
-      });
+  it('subscribes to backend updates and unsubscribes on unmount', () => {
+    const unsubscribe = jest.fn();
+    mockService.subscribeToUpdates.mockReturnValue(unsubscribe);
 
-      expect(ok).toBe(false);
-      expect(mockGetSummary).not.toHaveBeenCalled();
-      await waitFor(() =>
-        expect(result.current.refreshError).toBe('Connect your wallet to refresh earnings.'),
-      );
-    });
+    const { unmount } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
 
-    it('fetches fresh data for a newly connected wallet', async () => {
-      connectWallet();
-      const { result } = renderHook(() => useDriverEarnings(), { wrapper: createWrapper() });
-      await waitFor(() => expect(result.current.summary).not.toBeNull());
-
-      act(() => {
-        useWalletStore.getState().clearWalletState();
-      });
-      mockGetSummary.mockClear();
-      connectWallet();
-
-      await waitFor(() => expect(result.current.summary).toEqual(earningsSummaryFixture));
-      expect(mockGetSummary).toHaveBeenCalledTimes(1);
-    });
+    expect(mockService.subscribeToUpdates).toHaveBeenCalledWith(expect.any(Function));
+    unmount();
+    expect(unsubscribe).toHaveBeenCalled();
   });
 });

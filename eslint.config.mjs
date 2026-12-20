@@ -9,7 +9,7 @@ const config = [
   ...coreWebVitals,
   {
     rules: {
-      'no-console': ['warn', { allow: ['error', 'warn'] }],
+      'no-console': 'error',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       // eslint-config-next (core-web-vitals) already enables the React Hooks
       // and React plugin rules below; only the ones it leaves off are set here.

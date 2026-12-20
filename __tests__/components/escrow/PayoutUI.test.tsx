@@ -91,20 +91,17 @@ describe('PayoutUI multi-signature states through the real hook and service boun
   });
 
   // ── 7. Error state ──────────────────────────────────────────────────────────
-  it('renders error alert when loading escrow details fails', () => {
-    mockedUseEscrowPayout.mockReturnValue({
-      isLoading: false,
-      error: 'Network error connecting to Soroban RPC',
-      requiredSignatures: 0,
-      currentSignatures: 0,
-      signers: [],
-      isReleased: false,
-      canRelease: false,
-      releaseFunds: mockReleaseFunds,
-    });
+  it('renders error alert when loading escrow details fails', async () => {
+    (escrowService.getEscrowDetails as jest.Mock).mockRejectedValue(
+      new Error('Network error connecting to Soroban RPC'),
+    );
 
-    render(<PayoutUI escrowId={mockEscrowId} />);
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    render(
+      <QueryClientProvider client={client}>
+        <PayoutUI escrowId={escrowId} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByText('Network error connecting to Soroban RPC')).toBeInTheDocument();
   });
 
@@ -120,7 +117,7 @@ describe('PayoutUI multi-signature states through the real hook and service boun
 
     (escrowService.getEscrowDetails as jest.Mock).mockResolvedValue(apiResponseData);
 
-    const result = await escrowService.getEscrowDetails(mockEscrowId);
+    const result = await escrowService.getEscrowDetails(escrowId);
     expect(result.currentSignatures).toBe(1);
     expect(result.requiredSignatures).toBe(2);
     expect(result.isReleased).toBe(false);

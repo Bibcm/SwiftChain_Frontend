@@ -18,18 +18,31 @@ export class AuthError extends Error {
   }
 }
 
+/** Accepts axios errors as well as axios-shaped objects (e.g. from serialized fixtures). */
+function asAxiosLike(
+  error: unknown,
+): { response?: { status?: number; data?: { message?: string } }; code?: string; message?: string } | null {
+  if (isAxiosError(error)) return error;
+  if (typeof error !== 'object' || error === null) return null;
+  const candidate = error as { response?: unknown; code?: unknown };
+  return candidate.response !== undefined || typeof candidate.code === 'string'
+    ? (error as never)
+    : null;
+}
+
 export function normalizeAuthError(error: unknown): AuthError {
   if (error instanceof AuthError) return error;
-  if (isAxiosError(error)) {
-    const status = error.response?.status;
-    const data = error.response?.data as { message?: string } | undefined;
+  const axiosLike = asAxiosLike(error);
+  if (axiosLike) {
+    const status = axiosLike.response?.status;
+    const data = axiosLike.response?.data;
     if (status === 401 || status === 403) {
       return new AuthError(data?.message ?? 'Invalid email or password', 'INVALID_CREDENTIALS', status);
     }
-    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
-      return new AuthError('The login request timed out. Please try again.', 'TIMEOUT');
+    if (axiosLike.code === 'ECONNABORTED' || axiosLike.code === 'ETIMEDOUT') {
+      return new AuthError(axiosLike.message || 'Request timed out', 'TIMEOUT');
     }
-    if (!error.response) {
+    if (!axiosLike.response) {
       return new AuthError('Unable to reach the server. Check your connection.', 'NETWORK_ERROR');
     }
     return new AuthError(data?.message ?? 'The server could not complete login.', 'SERVER_ERROR', status);

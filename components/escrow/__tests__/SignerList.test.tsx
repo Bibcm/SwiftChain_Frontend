@@ -40,7 +40,7 @@ describe('SignerList', () => {
   it('should render a list of signers with truncated keys', () => {
     render(<SignerList signers={mockSigners} requiredSignatures={2} />);
 
-    expect(screen.getByText('GAAAAAAA...AAAAWHF')).toBeInTheDocument();
+    expect(screen.getByText('GAAAAAAA...AAAAAWHF')).toBeInTheDocument();
     expect(screen.getByText('GBBBBBBB...BBBB5432')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').length).toBe(2);
   });

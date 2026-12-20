@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import type { ZodType } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 import { genericProfileFormSchema } from '@/lib/validation/schemas';
 import { validateField, validateWithSchema } from '@/lib/validation/validate';
 

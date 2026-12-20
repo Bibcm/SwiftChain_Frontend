@@ -116,7 +116,7 @@ export function useAuditTrail(
     staleTime: options?.staleTime ?? 1000 * 60 * 5, // 5 minutes default
     gcTime: options?.gcTime ?? 1000 * 60 * 30, // 30 minutes default
     refetchInterval: options?.refetchInterval,
-    retry: 2,
+    retry: options?.retry ?? 2,
   });
   const events = data?.data?.events;
   const paginationData = data?.data?.pagination;

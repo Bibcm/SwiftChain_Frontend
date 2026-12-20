@@ -154,10 +154,13 @@ describe('AuditTimeline — Activity Center Component', () => {
       };
 
       Object.entries(colorMap).forEach(([icon, color]) => {
-        const element = screen.queryByText(icon);
-        if (element) {
-          expect(element.closest('div')?.className).toMatch(new RegExp(color));
-        }
+        const elements = screen.queryAllByText(icon);
+        expect(elements.length).toBeGreaterThan(0);
+        expect(
+          elements.some((element) =>
+            new RegExp(color).test(element.closest('div')?.className ?? ''),
+          ),
+        ).toBe(true);
       });
     });
 
@@ -180,7 +183,7 @@ describe('AuditTimeline — Activity Center Component', () => {
       mockState([SEVERITY_EVENTS.info]);
       render(<AuditTimeline deliveryId="delivery-123" />);
 
-      expect(screen.getByText(/GDDST2342.*567890AB/)).toBeInTheDocument();
+      expect(screen.getByText(/0xGDDST23423…/)).toBeInTheDocument();
     });
 
     it('should display total event count in header', () => {
@@ -344,7 +347,7 @@ describe('AuditTimeline — Activity Center Component', () => {
       render(<AuditTimeline deliveryId="delivery-123" />);
 
       const refreshIcon = screen.getByRole('button', { name: /Refresh timeline/ }).querySelector('svg');
-      expect(refreshIcon?.className).toMatch(/animate-spin/);
+      expect(refreshIcon?.getAttribute('class')).toMatch(/animate-spin/);
     });
 
     it('should hide loading state and show content when loading completes', async () => {
@@ -483,7 +486,7 @@ describe('AuditTimeline — Activity Center Component', () => {
       expect(screen.getByText('Warning event')).toBeInTheDocument();
 
       // Verify they each have correct colors despite mixed order
-      expect(screen.getByText('✓').closest('div')?.className).toMatch(/bg-blue-500/);
+      expect(screen.getAllByText('✓')[0].closest('div')?.className).toMatch(/bg-blue-500/);
       expect(screen.getByText('⚠️').closest('div')?.className).toMatch(/bg-red-500/);
       expect(screen.getByText('🚗').closest('div')?.className).toMatch(/bg-yellow-500/);
     });
@@ -720,11 +723,11 @@ describe('AuditTimeline — Activity Center Component', () => {
       expect(screen.getByText('Escrow released to driver')).toBeInTheDocument();
 
       // Verify color distribution
-      const blueIcon = screen.getByText('✓').closest('div'); // contract-created
+      const blueIcon = screen.getAllByText('✓')[0].closest('div'); // contract-created
       expect(blueIcon?.className).toMatch(/bg-blue-500/);
 
       const redIcon = screen.queryByText('⚠️')?.closest('div'); // dispute-raised (not in this flow)
-      expect(redIcon).not.toBeInTheDocument();
+      expect(redIcon).toBeUndefined();
     });
 
     it('should handle dispute scenario with error and resolution', () => {

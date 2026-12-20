@@ -64,12 +64,18 @@ export function useNotifications() {
   // ingestion time).
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
 
   // Latest notifications, kept in a ref so dedup runs against the current
   // center state rather than the snapshot a stale closure captured.
   const notificationsRef = useRef(notifications);
-  notificationsRef.current = notifications;
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   // Step 1: Fetch initial notifications from API
   const { data, isLoading, isError } = useQuery({

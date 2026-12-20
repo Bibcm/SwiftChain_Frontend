@@ -221,7 +221,7 @@ describe('Escrow Checkout Flow - Keyboard Navigation', () => {
       xlmInput.focus();
       await user.keyboard('3');
 
-      const submitButton = screen.getByRole('button', { name: /Lock Payment/i });
+      const submitButton = screen.getByRole('button', { name: /Lock 3 XLM/i });
       submitButton.focus();
 
       // Click/activate button with keyboard
@@ -259,9 +259,8 @@ describe('Escrow Checkout Flow - Keyboard Navigation', () => {
       render(<PaymentLock onLock={mockOnLock} />);
 
       const xlmInput = screen.getByLabelText(/Amount \(XLM\)/i);
-      // Input has aria-describedby instead of aria-label
-      expect(xlmInput).toHaveAttribute('aria-describedby') ||
-        expect(xlmInput).toHaveAttribute('aria-label');
+      // The input is described by the fiat equivalents and rate info regions
+      expect(xlmInput).toHaveAttribute('aria-describedby');
 
       const tooltipButton = screen.getByRole('button', { name: /Why XLM only\?/i });
       // Button has aria-label

@@ -6,20 +6,27 @@ import { loadMatchingService } from '@/services/loadMatchingService';
 import type { LoadMatchingFilters, SubmitBidPayload } from '@/types/loadMatching';
 import { useToast } from '@/hooks/useToast';
 
+export const LOAD_REFRESH_INTERVAL_MS = 30_000;
+
 export function useLoadMatching() {
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
   const [filters, setFilters] = useState<LoadMatchingFilters>({ cargoType: 'all' });
 
+  const [autoRefresh, setAutoRefresh] = useState(false);
+
   const {
     data: contracts = [],
     isLoading: isLoadingContracts,
     error: contractsError,
+    isRefetchError: isRefreshError,
   } = useQuery({
     queryKey: ['load-matching', 'contracts', filters],
     queryFn: ({ signal }) => loadMatchingService.getContracts(filters, signal),
     staleTime: 30000,
     placeholderData: keepPreviousData,
+    // React Query clears the timer when this is false or the component unmounts.
+    refetchInterval: autoRefresh ? LOAD_REFRESH_INTERVAL_MS : false,
   });
 
   const { data: bids = [], isLoading: isLoadingBids } = useQuery({
@@ -52,7 +59,12 @@ export function useLoadMatching() {
     bidsByContractId,
     isLoadingContracts,
     isLoadingBids,
-    contractsError: contractsError instanceof Error ? contractsError.message : null,
+    // A failed background refresh keeps the loads already on screen.
+    contractsError:
+      !isRefreshError && contractsError instanceof Error ? contractsError.message : null,
+    isRefreshError,
+    autoRefresh,
+    setAutoRefresh,
     filters,
     setFilters,
     submitBid: (payload: SubmitBidPayload) => submitBidMutation.mutateAsync(payload),

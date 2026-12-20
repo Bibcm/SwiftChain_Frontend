@@ -128,7 +128,13 @@ export function DeliveryFilters({
             <select
               id="sort-filter"
               value={sortBy || ''}
-              onChange={(e) => onSortChange(e.target.value as 'date-asc' | 'date-desc' | undefined)}
+              onChange={(e) =>
+                onSortChange(
+                  e.target.value === ''
+                    ? undefined
+                    : (e.target.value as 'date-asc' | 'date-desc'),
+                )
+              }
               className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-white appearance-none"
               aria-label="Sort by date"
             >
