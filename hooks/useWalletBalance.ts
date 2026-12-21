@@ -74,33 +74,33 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
   }, []);
 
   const fetchBalance = useCallback(async (forceRefresh = false): Promise<void> => {
-    const request = ++generationRef.current;
+    const request = ++generation.current;
     setIsLoading(true);
     setError(null);
     try {
       const next = await walletService.fetchBalance(forceRefresh);
       if (mounted.current && generation.current === request) applyBalance(next);
     } catch (cause) {
-      if (mountRef.current && generationRef.current === request) {
+      if (mounted.current && generation.current === request) {
         setError(cause instanceof Error ? cause : new Error('Failed to fetch balance'));
         const cached = walletService.getCachedBalance();
         applyBalance(cached);
       }
     } finally {
-      if (mountRef.current && generationRef.current === request) setIsLoading(false);
+      if (mounted.current && generation.current === request) setIsLoading(false);
     }
   }, [applyBalance]);
 
   useEffect(() => {
-    mountRef.current = true;
+    mounted.current = true;
     if (fetchOnMount || (autoFetch && requiredAmount > 0)) {
       // Start with the modal mount, independently of its animation lifecycle.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchBalance();
     }
     return () => {
-      mountRef.current = false;
-      generationRef.current += 1;
+      mounted.current = false;
+      generation.current += 1;
     };
   }, [autoFetch, fetchOnMount, requiredAmount, fetchBalance]);
 
@@ -108,13 +108,13 @@ export function useWalletBalance(options: UseWalletBalanceOptions = {}): UseWall
     if (balance) {
       return { hasSufficientBalance: balance.available >= amount, balance, requiredAmount: amount };
     }
-    const request = ++generationRef.current;
+    const request = ++generation.current;
     try {
       const result = await walletService.checkSufficientBalance(amount);
       if (mounted.current && generation.current === request) applyBalance(result.balance);
       return result;
     } finally {
-      if (mountRef.current && generationRef.current === request) setIsLoading(false);
+      if (mounted.current && generation.current === request) setIsLoading(false);
     }
   }, [balance, applyBalance]);
 
