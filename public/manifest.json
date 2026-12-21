@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "SwiftChain Logistics",
+  "short_name": "SwiftChain",
+  "description": "Blockchain-powered logistics with secure escrow and transparent delivery tracking.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050816",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "/icons/swiftchain-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/swiftchain-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/swiftchain-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

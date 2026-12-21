@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { Providers } from '@/app/providers';
 import { NotificationProvider } from '@/context/NotificationContext';
 import { NotificationCenter } from '@/components/layout/NotificationCenter';
@@ -13,10 +14,18 @@ import CommandPalette from '@/components/ui/CommandPalette';
 import ToastProvider from '@/components/providers/ToastProvider';
 import ModalProvider from '@/components/providers/ModalProvider';
 import { GlobalFooter } from '@/components/shared/GlobalFooter';
+import { ServiceWorkerRegistration } from '@/components/pwa/ServiceWorkerRegistration';
+import { isStandaloneRoute } from '@/lib/is-standalone-route';
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (isStandaloneRoute(pathname)) {
+    return <>{children}</>;
+  }
+
   return (
     <ModalProvider>
+      <ServiceWorkerRegistration />
       <Providers>
         <NotificationProvider>
           <ToastProvider>
