@@ -6,6 +6,7 @@ import axios, {
 } from 'axios';
 import { normalizeApiPath, track } from '@/lib/analytics';
 import { TOKEN_KEY } from '@/lib/auth-token';
+import { env } from '@/config/env';
 
 export const AUTH_REQUIRED_EVENT = 'swiftchain:auth-required';
 
