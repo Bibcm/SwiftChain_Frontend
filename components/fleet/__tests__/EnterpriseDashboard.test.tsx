@@ -7,25 +7,6 @@ import type { Driver, FleetSummary } from '@/types/fleet';
 jest.mock('@/hooks/useFleet');
 const mockedUseFleet = useFleet as jest.Mock;
 
-// Mock the useVirtualizer hook from @tanstack/react-virtual
-jest.mock('@tanstack/react-virtual', () => ({
-  useVirtualizer: jest.fn((opts) => {
-    const virtualItems = Array.from({ length: opts.count }).map(
-      (_, index) => ({
-        index,
-        start: index * opts.estimateSize(),
-        size: opts.estimateSize(),
-        key: index,
-      }),
-    );
-
-    return {
-      getVirtualItems: () => virtualItems,
-      getTotalSize: () => opts.count * opts.estimateSize(),
-    };
-  }),
-}));
-
 const mockDrivers: Driver[] = [
   {
     id: '1',
@@ -37,7 +18,7 @@ const mockDrivers: Driver[] = [
     activeDeliveries: 2,
     completedDeliveries: 10,
     rating: 4.8,
-    location: { lat: 9.076, lng: 7.398 },
+    location: { lat: 9.076, lng: 7.398, updatedAt: '2026-01-01T00:00:00.000Z' },
   },
   {
     id: '2',
@@ -49,7 +30,7 @@ const mockDrivers: Driver[] = [
     activeDeliveries: 1,
     completedDeliveries: 25,
     rating: 4.9,
-    location: { lat: 6.524, lng: 3.379 },
+    location: { lat: 6.524, lng: 3.379, updatedAt: '2026-01-01T00:00:00.000Z' },
   },
 ];
 
@@ -62,8 +43,14 @@ const mockSummary: FleetSummary = {
 };
 
 describe('EnterpriseDashboard', () => {
+  // jsdom has no layout, so give the virtualizer a 600px viewport to measure.
+  beforeEach(() => {
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
+  });
+
   afterEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
   });
 
   it('should render loading skeletons when data is loading', () => {
@@ -78,7 +65,9 @@ describe('EnterpriseDashboard', () => {
     const { container } = render(<EnterpriseDashboard />);
 
     // Check for summary bar skeleton
-    expect(container.getElementsByClassName('animate-pulse').length).toBeGreaterThan(0);
+    expect(
+      container.getElementsByClassName('animate-pulse').length
+    ).toBeGreaterThan(0);
 
     // Check for table skeleton
     expect(screen.getByLabelText('Loading fleet data')).toBeInTheDocument();
@@ -109,7 +98,13 @@ describe('EnterpriseDashboard', () => {
     const refetch = jest.fn();
     mockedUseFleet.mockReturnValue({
       drivers: [],
-      summary: { totalDrivers: 0, activeDrivers: 0, onDelivery: 0, idle: 0, offline: 0 },
+      summary: {
+        totalDrivers: 0,
+        activeDrivers: 0,
+        onDelivery: 0,
+        idle: 0,
+        offline: 0,
+      },
       isLoading: false,
       error: null,
       refetch,
@@ -118,7 +113,9 @@ describe('EnterpriseDashboard', () => {
     render(<EnterpriseDashboard />);
 
     expect(screen.getByText('No drivers found')).toBeInTheDocument();
-    expect(screen.getByText('Your fleet appears to be empty.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Your fleet appears to be empty.')
+    ).toBeInTheDocument();
 
     const refreshButton = screen.getByRole('button', { name: 'Refresh data' });
     expect(refreshButton).toBeInTheDocument();
@@ -140,7 +137,11 @@ describe('EnterpriseDashboard', () => {
     // Check summary bar
     const totalCard = screen.getByText('Total').closest('div');
     expect(totalCard).not.toBeNull();
-    expect(within(totalCard as HTMLElement).getByText(String(mockSummary.totalDrivers))).toBeInTheDocument();
+    expect(
+      within(totalCard as HTMLElement).getByText(
+        String(mockSummary.totalDrivers)
+      )
+    ).toBeInTheDocument();
 
     // Check table header and virtualized rows
     expect(screen.getByText('John Doe')).toBeInTheDocument();
@@ -165,5 +166,33 @@ describe('EnterpriseDashboard', () => {
     const refreshButton = screen.getByRole('button', { name: 'Refresh' });
     fireEvent.click(refreshButton);
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders only the viewport rows for 1000 drivers', () => {
+    const drivers: Driver[] = Array.from({ length: 1000 }, (_, i) => ({
+      ...mockDrivers[0],
+      id: `driver-${i}`,
+      name: `Driver ${i}`,
+    }));
+    mockedUseFleet.mockReturnValue({
+      drivers,
+      summary: { ...mockSummary, totalDrivers: drivers.length },
+      isLoading: false,
+      error: null,
+      refetch: jest.fn(),
+    });
+
+    render(<EnterpriseDashboard />);
+
+    const rows = within(
+      screen.getByRole('rowgroup', { name: 'Driver rows' })
+    ).getAllByRole('row');
+
+    // 11 rows fit in 600px at 56px each, plus an overscan of 10 below.
+    expect(rows).toHaveLength(21);
+    expect(screen.getByText('Driver 0')).toBeInTheDocument();
+    expect(screen.getByText('Driver 20')).toBeInTheDocument();
+    expect(screen.queryByText('Driver 21')).not.toBeInTheDocument();
+    expect(screen.queryByText('Driver 999')).not.toBeInTheDocument();
   });
 });
