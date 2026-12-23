@@ -4,45 +4,53 @@ import DisputeForm from '@/components/escrow/DisputeForm';
 import * as escrowServiceModule from '@/services/escrowService';
 
 // Mock the useDisputeForm hook
-jest.mock('@/hooks/useDisputeForm', () => ({
-  useDisputeForm: () => ({
-    register: jest.fn((name) => ({
-      name,
-      ref: jest.fn(),
-    })),
-    handleSubmit: (onSubmit: any) => (e: React.FormEvent) => {
-      e.preventDefault();
-      return onSubmit({
-        transactionId: 'tx_123456789',
-        reason: 'damaged_items',
-        description: 'Items arrived damaged',
-        evidenceFiles: [],
-      });
-    },
-    formState: {
-      errors: {},
-      isSubmitting: false,
-    },
-    watch: (field: string) => {
-      const values: Record<string, any> = {
-        transactionId: 'tx_123456789',
-        reason: 'damaged_items',
-        description: 'Items arrived damaged',
-      };
-      return values[field];
-    },
-    setValue: jest.fn(),
-    reset: jest.fn(),
-    submitDispute: jest.fn(async (formData, deliveryId, walletAddress, onSuccess) => {
+jest.mock('@/hooks/useDisputeForm', () => {
+  const submitDispute = jest.fn(
+    async (formData, deliveryId, walletAddress, onSuccess) => {
       onSuccess({
         success: true,
         message: 'Dispute opened successfully',
         disputeId: 'DISP-001',
         transactionHash: '0x123456...',
       });
+    }
+  );
+
+  return {
+    useDisputeForm: () => ({
+      register: jest.fn((name) => ({
+        name,
+        ref: jest.fn(),
+      })),
+      handleSubmit: (onSubmit: any) => (e: React.FormEvent) => {
+        e.preventDefault();
+        return onSubmit({
+          transactionId: 'tx_123456789',
+          reason: 'damaged_items',
+          description: 'Items arrived damaged',
+          evidenceFiles: [],
+        });
+      },
+      formState: {
+        errors: {},
+        isSubmitting: false,
+      },
+      watch: (field: string) => {
+        const values: Record<string, any> = {
+          transactionId: 'tx_123456789',
+          reason: 'damaged_items',
+          description: 'Items arrived damaged',
+        };
+        return values[field];
+      },
+      setValue: jest.fn(),
+      reset: jest.fn(),
+      submitDispute,
     }),
-  }),
-}));
+    // Exposed so tests can assert the dispute API was not called.
+    __mockSubmitDispute: submitDispute,
+  };
+});
 
 // Mock sonner
 jest.mock('sonner', () => ({
@@ -56,6 +64,10 @@ jest.mock('sonner', () => ({
 jest.mock('next/link', () => {
   return ({ children, href }: any) => children;
 });
+
+const { __mockSubmitDispute } = jest.requireMock('@/hooks/useDisputeForm') as {
+  __mockSubmitDispute: jest.Mock;
+};
 
 describe('DisputeForm Component', () => {
   const mockOnSuccess = jest.fn();
@@ -174,6 +186,26 @@ describe('DisputeForm Component', () => {
         screen.getByRole('button', { name: /Review & Confirm/ })
       ).toBeInTheDocument();
     });
+  });
+
+  test('should reject submission with no evidence files and not call the dispute API', async () => {
+    render(<DisputeForm {...defaultProps} />);
+
+    await goToEvidenceStep();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Review & Confirm/ })
+    );
+
+    expect(
+      await screen.findByText(
+        /Please attach at least one evidence file before submitting/
+      )
+    ).toBeInTheDocument();
+    expect(__mockSubmitDispute).not.toHaveBeenCalled();
+    // The confirmation step (and therefore the submission request) is never reached.
+    expect(
+      screen.queryByRole('button', { name: /Confirm Dispute/ })
+    ).not.toBeInTheDocument();
   });
 
   test('should have Back button to return to dispute reason step', async () => {
