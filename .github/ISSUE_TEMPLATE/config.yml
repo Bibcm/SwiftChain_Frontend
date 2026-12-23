@@ -1,0 +1,19 @@
+# Issue template configuration for SwiftChain Frontend
+# This file configures the issue creation experience on GitHub
+
+# Blank issues are disabled - users must choose a template
+blank_issues_enabled: false
+
+# Contact links for other support channels
+contact_links:
+  - name: Documentation
+    url: https://github.com/SwiftChainn/SwiftChain_Frontend/blob/main/docs
+    about: "Browse our documentation for guides and references"
+  
+  - name: Product Requirements Document (PRD)
+    url: https://docs.google.com/document/d/1ShtWjf6i5D5SueeEZ8aH_A3VbnckpbEfPAue4hKwXJo/edit
+    about: "Review the product roadmap and feature phases"
+  
+  - name: Contributing Guide
+    url: https://github.com/SwiftChainn/SwiftChain_Frontend/blob/main/CONTRIBUTING.md
+    about: "Learn how to contribute to SwiftChain Frontend"

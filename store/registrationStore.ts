@@ -59,11 +59,11 @@ const baseStore = create<RegistrationStore>((set) => ({
 
   setRole: (role: UserRole) => set({ role, currentStep: 2 }),
 
-  setPersonalDetails: (details: Partial<RegistrationState>) =>
-    set((state) => ({ ...state, ...details })),
+  // Partial updates only — avoids copying the whole state object on every
+  // keystroke, which keeps selector memoization (Object.is) effective in v4.
+  setPersonalDetails: (details: Partial<RegistrationState>) => set(details),
 
-  setDriverDetails: (details: Partial<RegistrationState>) =>
-    set((state) => ({ ...state, ...details })),
+  setDriverDetails: (details: Partial<RegistrationState>) => set(details),
 
   nextStep: () =>
     set((state) => {
@@ -87,6 +87,10 @@ const baseStore = create<RegistrationStore>((set) => ({
 
 const originalGetState = baseStore.getState.bind(baseStore);
 
+// In zustand v4, selectors are memoized with Object.is against the previous
+// selected value. The proxy below forwards to the live store state on every
+// access, so it stays compatible with that behavior: it never caches a stale
+// snapshot and always returns the current state/actions.
 const liveStateProxy = new Proxy({} as RegistrationStore, {
   get(_target, prop) {
     const state = originalGetState();

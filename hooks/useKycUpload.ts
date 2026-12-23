@@ -2,6 +2,8 @@
 
 import { useState, useCallback } from 'react';
 import { kycService } from '@/services/kycService';
+import { toApiError } from '@/lib/errorUtils';
+import { getKycFileError } from '@/lib/validation/kycFile';
 
 export interface UploadedFile {
   filename: string;
@@ -30,6 +32,12 @@ export function useKycUpload(): UseKycUploadReturn {
 
   const handleFileUpload = useCallback(
     async (file: File) => {
+      const problem = getKycFileError(file);
+      if (problem) {
+        setErrors([`${file.name} ${problem}`]);
+        return;
+      }
+
       setIsUploading(true);
       setUploadProgress(0);
       setErrors([]);
@@ -52,7 +60,8 @@ export function useKycUpload(): UseKycUploadReturn {
         // Upload file with progress tracking
         const response = await kycService.uploadDocument(
           formData,
-          (progressEvent: any) => {
+          (progressEvent) => {
+            if (!progressEvent.total) return;
             const progress = Math.round(
               (progressEvent.loaded / progressEvent.total) * 100
             );
@@ -76,7 +85,8 @@ export function useKycUpload(): UseKycUploadReturn {
         } else {
           throw new Error(response.message || 'Upload failed');
         }
-      } catch (error: any) {
+      } catch (caught) {
+        const error = toApiError(caught);
         const errorMessage =
           error?.response?.data?.message ||
           error?.message ||

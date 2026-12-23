@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
+import { useCallback, useEffect, useState } from 'react';
+import { isCancel } from '@/lib/httpClient';
 import { fleetService } from '@/services/fleetService';
 import type { Driver, FleetSummary } from '@/types/fleet';
 
@@ -9,6 +9,10 @@ interface UseFleetResult {
   isLoading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  /** Number of rows currently available to the virtualizer. */
+  rowCount: number;
+  /** Stable key extractor for virtualized rows (falls back to index). */
+  getRowKey: (index: number) => string;
 }
 
 const EMPTY_SUMMARY: FleetSummary = {
@@ -47,7 +51,7 @@ export function useFleet(): UseFleetResult {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        if (axios.isCancel(err)) return;
+        if (isCancel(err)) return;
         const message =
           err instanceof Error && err.message
             ? err.message
@@ -70,16 +74,33 @@ export function useFleet(): UseFleetResult {
     setReloadTick((tick) => tick + 1);
   }, []);
 
-  const safeSummary = useMemo<FleetSummary | null>(
-    () => summary ?? (drivers.length === 0 && !isLoading ? EMPTY_SUMMARY : null),
-    [summary, drivers.length, isLoading],
+  // Derived value is cheap (a single nullish check), so compute it inline
+  // instead of memoizing; this keeps the hook free of manual memoization
+  // that React Compiler can handle on its own.
+  const safeSummary: FleetSummary | null =
+    summary ?? (drivers.length === 0 && !isLoading ? EMPTY_SUMMARY : null);
+
+  // Keep the array reference stable across renders so the virtualizer does not
+  // re-measure 1000+ rows on every parent re-render.
+  const stableDrivers = useMemo<Driver[]>(() => drivers, [drivers]);
+
+  const rowCount = stableDrivers.length;
+
+  const getRowKey = useCallback(
+    (index: number): string => {
+      const driver = stableDrivers[index];
+      return driver?.id != null ? String(driver.id) : `row-${index}`;
+    },
+    [stableDrivers],
   );
 
   return {
-    drivers,
+    drivers: stableDrivers,
     summary: safeSummary,
     isLoading,
     error,
     refetch,
+    rowCount,
+    getRowKey,
   };
 }

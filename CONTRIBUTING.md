@@ -67,10 +67,19 @@ We believe the community should drive the project's priorities based on the phas
 
 When looking for something to work on, please check the GitHub Issues tab. We recommend filtering by our standard priority tags (`high`, `medium`, `low`) or type tags (`frontend`, `ui`).
 
+### Reporting a Bug
+
+1. **Search for existing bugs**: Browse the Issues tab to avoid duplicates.
+2. **Use the Bug Report template**: Click "New Issue" and select the "Bug Report" template.
+3. **Provide details**: Include steps to reproduce, expected behavior, actual behavior, and environment information.
+4. **Add screenshots or videos**: Visual aids help us understand and resolve issues faster.
+
 ### Requesting a New Feature
 
 1.  **Check existing requests**: Browse existing Issues to avoid duplicates.
-2.  **Open an Issue**: Include a descriptive title, the problem/use case in the logistics flow, your proposed solution, and link back to the PRD document if applicable.
+2.  **Use the Feature Request template**: Click "New Issue" and select the "Feature Request" template.
+3.  **Include context**: Describe the problem, proposed solution, and use case in the logistics flow.
+4.  **Link to PRD**: Reference the PRD document if your feature aligns with our roadmap.
 
 ## Submitting a Pull Request
 

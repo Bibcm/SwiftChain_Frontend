@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import type { DefaultValues, UseFormReturn } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -18,7 +18,7 @@ const DisputeFormSchema = z.object({
     .min(1, 'Transaction ID is required')
     .min(32, 'Transaction ID must be at least 32 characters'),
   reason: z.enum(['damaged_items', 'non_delivery', 'incorrect_items', 'other'], {
-    errorMap: () => ({ message: 'Please select a valid dispute reason' }),
+    error: 'Please select a valid dispute reason',
   }),
   description: z.string()
     .min(1, 'Description is required')
@@ -28,6 +28,18 @@ const DisputeFormSchema = z.object({
 });
 
 export type DisputeFormData = z.infer<typeof DisputeFormSchema>;
+
+/**
+ * Default values for the dispute form.
+ * Typed explicitly so the resolver's input/output types stay aligned
+ * with the latest react-hook-form v7 generics.
+ */
+const DISPUTE_FORM_DEFAULTS: DefaultValues<DisputeFormData> = {
+  transactionId: '',
+  reason: undefined,
+  description: '',
+  evidenceFiles: [],
+};
 
 interface UseDisputeFormReturn extends Pick<UseFormReturn<DisputeFormData>,
   'register' | 'handleSubmit' | 'formState' | 'watch' | 'setValue' | 'reset'
@@ -59,12 +71,7 @@ export function useDisputeForm(): UseDisputeFormReturn {
   const form = useForm<DisputeFormData>({
     resolver: zodResolver(DisputeFormSchema),
     mode: 'onBlur',
-    defaultValues: {
-      transactionId: '',
-      reason: undefined,
-      description: '',
-      evidenceFiles: [],
-    },
+    defaultValues: DISPUTE_FORM_DEFAULTS,
   });
 
   const {
@@ -96,11 +103,10 @@ export function useDisputeForm(): UseDisputeFormReturn {
 
         const response = await escrowService.openDispute(params);
 
-        if (!response.success) {
-          const errorMessage = response.message ?? 'Failed to open dispute. Please try again.';
-          toast.error(errorMessage);
-          onError?.(errorMessage);
-          return;
+        // The backend may report a business failure inside a 200 response.
+        const failure = response as unknown as { success?: boolean; message?: string };
+        if (failure.success === false) {
+          throw new Error(failure.message ?? 'Failed to open dispute');
         }
 
         toast.success(

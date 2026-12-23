@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { escrowService, EscrowDetails } from '@/services/escrowService';
+import { escrowService } from '@/services/escrowService';
+import { track } from '@/lib/analytics';
+import type { EscrowDetails } from '@/types/escrow';
 
 export type ReleaseStep = 'idle' | 'confirming' | 'signing' | 'releasing' | 'done';
 
@@ -33,14 +35,11 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
   const fetchEscrowDetails = useCallback(async (escrowId: string) => {
     setIsLoading(true);
     try {
-      const response = await escrowService.getEscrowDetails(escrowId);
-      if (response.success && response.data) {
-        setEscrowDetails(response.data);
-      } else {
-        toast.error(response.message ?? 'Failed to load escrow details.');
-      }
-    } catch {
+      const details = await escrowService.getEscrowDetails(escrowId);
+      setEscrowDetails(details);
+    } catch (err) {
       toast.error('Unable to fetch escrow details. Please try again.');
+      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -74,6 +73,7 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
           throw new Error(result.message ?? 'Release failed.');
         }
 
+        track('escrow_release_succeeded', { escrowId, deliveryId });
         setTransactionHash(result.transactionHash ?? null);
         setStep('done');
         toast.success(
@@ -82,15 +82,17 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
             : 'Payment released successfully!'
         );
         setEscrowDetails((prev) =>
-          prev ? { ...prev, status: 'released' as const } : prev
+          prev ? { ...prev, isReleased: true } : prev
         );
       } catch (err: unknown) {
+        track('escrow_release_failed', { escrowId, deliveryId });
         setStep('idle');
         const message =
           err instanceof Error
             ? err.message
             : 'Transaction failed or was rejected. Please try again.';
         toast.error(message);
+        throw err;
       }
     },
     []
@@ -99,6 +101,7 @@ export function useEscrowRelease(): UseEscrowReleaseReturn {
   const reset = useCallback(() => {
     setStep('idle');
     setTransactionHash(null);
+    setEscrowDetails(null);
   }, []);
 
   return {

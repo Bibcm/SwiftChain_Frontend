@@ -1,12 +1,22 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { qrScannerService } from '../services/qrScannerService';
+import { qrScannerService } from '@/services/qrScannerService';
+import {
+  cameraAccessService,
+  classifyCameraError,
+  type CameraAccessErrorKind,
+  type CameraPermissionHelp,
+} from '@/services/cameraAccessService';
 
 interface QrScannerHookResult {
   error: string | null;
+  /** Why the camera could not start; drives which fallback the scanner renders. */
+  errorKind: CameraAccessErrorKind | null;
+  /** Browser-specific instructions for re-enabling a denied camera permission. */
+  permissionHelp: CameraPermissionHelp | null;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   isCameraActive: boolean;
-  verifyMutation: ReturnType<typeof useMutation>;
+  verifyMutation: ReturnType<typeof useMutation<unknown, Error, string>>;
   startCamera: () => Promise<void>;
   stopCamera: () => void;
   
@@ -14,6 +24,7 @@ interface QrScannerHookResult {
 
 export function useQrScanner(): QrScannerHookResult {
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<CameraAccessErrorKind | null>(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -21,9 +32,8 @@ export function useQrScanner(): QrScannerHookResult {
   const startCamera = useCallback(async () => {
     try {
       setError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
+      setErrorKind(null);
+      const stream = await cameraAccessService.requestCameraStream();
       streamRef.current = stream;
       
       if (videoRef.current) {
@@ -33,15 +43,11 @@ export function useQrScanner(): QrScannerHookResult {
         await videoRef.current.play();
         setIsCameraActive(true);
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = classifyCameraError(caught);
       setIsCameraActive(false);
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        setError('Camera Permission Denied: Please enable camera access in your browser settings.');
-      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-        setError('No camera device found.');
-      } else {
-        setError('Failed to access camera.');
-      }
+      setErrorKind(err.kind);
+      setError(err.message);
     }
   }, []);
 
@@ -66,8 +72,15 @@ export function useQrScanner(): QrScannerHookResult {
     mutationFn: (qrData: string) => qrScannerService.verifyQrCode(qrData),
   });
 
+  const permissionHelp = useMemo(
+    () => (errorKind === 'permission-denied' ? cameraAccessService.getPermissionHelp() : null),
+    [errorKind],
+  );
+
   return {
     error,
+    errorKind,
+    permissionHelp,
     videoRef,
     isCameraActive,
     verifyMutation,

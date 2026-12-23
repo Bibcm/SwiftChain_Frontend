@@ -9,6 +9,10 @@
 
 import type { EscrowStatus } from '@/types/status';
 import type { TransactionDirection } from '@/types/transactionHistory';
+import type {
+  EscrowStatusResponse,
+  TransactionHistoryItem,
+} from '@/lib/schemas/transactionResponses';
 
 /** Stellar assets carry up to 7 decimal places. */
 const MAX_ASSET_DECIMALS = 7;
@@ -29,6 +33,7 @@ const ESCROW_STATUS_LABELS: Record<EscrowStatus, string> = {
   RELEASED: 'Released',
   DISPUTED: 'Disputed',
   NOT_LOCKED: 'Not locked',
+  Unknown: 'Unknown',
 };
 
 export const ESCROW_STATUS_STYLES: Record<EscrowStatus, string> = {
@@ -37,6 +42,7 @@ export const ESCROW_STATUS_STYLES: Record<EscrowStatus, string> = {
   DISPUTED:
     'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
   NOT_LOCKED: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+  Unknown: 'bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300',
 };
 
 const UNKNOWN_AMOUNT = '—';
@@ -66,8 +72,8 @@ export function formatFiatAmount(
 
 /** Prefixes an amount with the direction sign a user expects on a ledger. */
 export function formatSignedAssetAmount(
-  amount: number,
-  assetCode: string,
+  amount: TransactionHistoryItem['amount'],
+  assetCode: TransactionHistoryItem['assetCode'],
   direction: TransactionDirection,
 ): string {
   const formatted = formatAssetAmount(amount, assetCode);
@@ -76,22 +82,31 @@ export function formatSignedAssetAmount(
 }
 
 /** Turns the wire-format escrow status into sentence-case display text. */
-export function formatEscrowStatus(status: EscrowStatus): string {
-  return ESCROW_STATUS_LABELS[status] ?? 'Unknown';
+export function formatEscrowStatus(
+  status: EscrowStatusResponse['status'] | undefined,
+): string {
+  return ESCROW_STATUS_LABELS[status ?? 'Unknown'] ?? 'Unknown';
 }
 
 /** Tailwind classes for an escrow status badge, with a neutral fallback. */
-export function escrowStatusStyle(status: EscrowStatus): string {
-  return ESCROW_STATUS_STYLES[status] ?? ESCROW_STATUS_STYLES.NOT_LOCKED;
+export function escrowStatusStyle(
+  status: EscrowStatusResponse['status'] | undefined,
+): string {
+  return ESCROW_STATUS_STYLES[status ?? 'Unknown'] ?? ESCROW_STATUS_STYLES.NOT_LOCKED;
 }
 
 /** Renders a corridor as `NG -> GB`, using an arrow the terminal-safe way. */
-export function formatCorridor(origin: string, destination: string): string {
+export function formatCorridor(
+  origin: TransactionHistoryItem['originCurrency'],
+  destination: TransactionHistoryItem['destinationCurrency'],
+): string {
   return `${origin} → ${destination}`;
 }
 
 /** Short, unambiguous date for a history row, e.g. `Apr 25, 2026`. */
-export function formatTransactionDate(iso: string): string {
+export function formatTransactionDate(
+  iso: TransactionHistoryItem['createdAt'],
+): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return UNKNOWN_AMOUNT;
   return date.toLocaleDateString('en-US', {

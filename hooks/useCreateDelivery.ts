@@ -2,10 +2,12 @@
 
 import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { invalidateDeliveryData } from '@/lib/cacheInvalidation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { deliveriesService, type CreateDeliveryPayload } from '@/services/deliveries.service';
 import { useToast } from '@/hooks/useToast';
+import { track } from '@/lib/analytics';
 
 export const createDeliverySchema = z.object({
   pickupAddress: z
@@ -62,7 +64,8 @@ export function useCreateDelivery(): UseCreateDeliveryReturn {
   const createDelivery = useMutation({
     mutationFn: (payload: CreateDeliveryPayload) =>
       deliveriesService.createDelivery(payload),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      track('delivery_request_created', { packageSize: variables.packageSize });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       success('Delivery request sent', 'Your logistics request was created successfully.');
       form.reset();
@@ -77,12 +80,17 @@ export function useCreateDelivery(): UseCreateDeliveryReturn {
   });
 
   const onSubmit = async (values: CreateDeliveryFormValues) => {
-    await createDelivery.mutateAsync(values);
+    try {
+      await createDelivery.mutateAsync(values);
+    } catch {
+      // Already surfaced to the user by the mutation's onError handler;
+      // swallowing here avoids an unhandled rejection from the form submit.
+    }
   };
 
   return {
     form,
-    isSubmitting: createDelivery.isLoading,
+    isSubmitting: createDelivery.isPending,
     isSuccess: createDelivery.isSuccess,
     onSubmit,
   };

@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from '@/lib/httpClient';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 const THEME_STORAGE_KEY = 'theme';
@@ -6,12 +6,23 @@ const COLOR_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-interface ThemePreferenceResponse {
+export interface ThemePreferenceResponse {
   theme: ThemePreference;
+  forcedTheme?: ThemePreference | null;
 }
 
 function isThemePreference(value: string | null): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system';
+}
+
+function resolveForcedTheme(
+  forcedTheme: ThemePreference | null | undefined
+): 'light' | 'dark' | null {
+  if (forcedTheme === 'light' || forcedTheme === 'dark') {
+    return forcedTheme;
+  }
+
+  return null;
 }
 
 function getSystemTheme(): 'light' | 'dark' {
@@ -60,7 +71,12 @@ export const themeService = {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   },
 
-  getInitialTheme(): 'light' | 'dark' {
+  getInitialTheme(forcedTheme?: ThemePreference | null): 'light' | 'dark' {
+    const forced = resolveForcedTheme(forcedTheme);
+    if (forced) {
+      return forced;
+    }
+
     const storedTheme = this.getStoredThemePreference();
     if (storedTheme === 'light' || storedTheme === 'dark') {
       return storedTheme;
@@ -69,22 +85,37 @@ export const themeService = {
     return getSystemTheme();
   },
 
-  getThemeScript(): string {
+  getThemeScript(forcedTheme?: ThemePreference | null): string {
+    const forced = resolveForcedTheme(forcedTheme);
+    const forcedLiteral = forced ? `'${forced}'` : 'null';
+
     return `
       (function() {
-        const storageKey = '${THEME_STORAGE_KEY}';
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        const storedTheme = window.localStorage.getItem(storageKey);
-        const isDark = storedTheme === 'dark' || (!storedTheme && mediaQuery.matches);
-        const root = document.documentElement;
-        root.classList.toggle('dark', isDark);
-        root.style.colorScheme = isDark ? 'dark' : 'light';
-        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        try {
+          const forcedTheme = ${forcedLiteral};
+          const storedTheme = window.localStorage.getItem('${THEME_STORAGE_KEY}');
+          const systemDark = window.matchMedia('${COLOR_SCHEME_QUERY}').matches;
+          const resolvedTheme = forcedTheme || storedTheme;
+          const isDark = resolvedTheme === 'dark' || ((resolvedTheme === null || resolvedTheme === 'system') && systemDark);
+          const root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+          root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        } catch (_) {}
       })();
     `;
   },
 
-  applyTheme(theme: ThemePreference | 'light' | 'dark') {
+  applyTheme(
+    theme: ThemePreference | 'light' | 'dark',
+    forcedTheme?: ThemePreference | null
+  ) {
+    const forced = resolveForcedTheme(forcedTheme);
+    if (forced) {
+      applyThemeClass(forced);
+      return;
+    }
+
     if (theme === 'system') {
       applyThemeClass(getSystemTheme());
       return;
@@ -97,7 +128,10 @@ export const themeService = {
     const { data } = await axios.get<ThemePreferenceResponse>(
       `${API_BASE_URL}/api/user/preferences/theme`
     );
-    return data;
+    return {
+      theme: isThemePreference(data?.theme ?? null) ? data.theme : 'system',
+      forcedTheme: resolveForcedTheme(data?.forcedTheme),
+    };
   },
 
   async saveThemePreference(
@@ -109,6 +143,9 @@ export const themeService = {
       `${API_BASE_URL}/api/user/preferences/theme`,
       { theme }
     );
-    return data;
+    return {
+      theme: isThemePreference(data?.theme ?? null) ? data.theme : theme,
+      forcedTheme: resolveForcedTheme(data?.forcedTheme),
+    };
   },
 };

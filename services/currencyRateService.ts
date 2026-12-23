@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from '@/lib/httpClient';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
@@ -6,6 +6,12 @@ export interface CurrencyRateResponse {
   fiat: string;
   xlmRate: number;
   updatedAt: string;
+}
+
+export interface FiatCurrency {
+  code: string;
+  symbol?: string;
+  name?: string;
 }
 
 export const currencyRateService = {
@@ -27,5 +33,14 @@ export const currencyRateService = {
     }
 
     return data;
+  },
+
+  async getSupportedCurrencies(): Promise<FiatCurrency[]> {
+    const response = await fetch(`${API_BASE_URL}/api/rates/currencies`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch currencies: ${response.status}`);
+    }
+    const data = await response.json();
+    return Array.isArray(data) ? data : data.currencies ?? [];
   },
 };

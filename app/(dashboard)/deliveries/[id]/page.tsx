@@ -1,22 +1,24 @@
-import { CancelShipment } from '@/features/deliveries/components/CancelShipment';
+import { DeliveryDetails } from '@/components/deliveries/DeliveryDetails';
 
-export default function DeliveryDetailsPage({
+export default async function DeliveryDetailsPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
+
   return (
     <div className="p-6">
       <h1
         data-tour="delivery-details-title"
         className="text-2xl font-semibold"
       >
-        Delivery Details: {params.id}
+        Delivery Details: {id}
       </h1>
 
-      {/* Delivery status and tracking placeholder */}
-
-      <CancelShipment shipmentId={params.id} />
+      <div className="mt-6">
+        <DeliveryDetails id={id} />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import type { DeliveryStatus } from './filters';
 
 export interface DriverInfo {
   id: string;
@@ -30,6 +29,8 @@ export interface Delivery {
   updatedAt: string;
   completedAt?: string;
 }
+
+export type DeliveryStatus = 'PENDING' | 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED';
 
 export interface StatusEvent {
   id: string;

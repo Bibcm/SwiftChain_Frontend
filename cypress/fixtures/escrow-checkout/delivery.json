@@ -1,0 +1,13 @@
+{
+  "id": "SHP-E2E-1001",
+  "trackingNumber": "SWC-TRK-1001",
+  "senderId": "sender-e2e-1",
+  "status": "PENDING",
+  "origin": "Lagos",
+  "destination": "Abuja",
+  "escrowStatus": "NOT_LOCKED",
+  "amount": 250,
+  "currency": "XLM",
+  "createdAt": "2026-12-01T09:00:00.000Z",
+  "updatedAt": "2026-12-01T09:00:00.000Z"
+}

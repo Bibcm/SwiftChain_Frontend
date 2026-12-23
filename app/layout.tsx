@@ -1,19 +1,22 @@
 import './global.css';
-import OfflineBanner from '@/components/ui/OfflineBanner';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { Providers } from './providers';
-import { NotificationProvider } from '@/context/NotificationContext';
-import { NotificationCenter } from '@/components/layout/NotificationCenter';
-import TopLoader from '@/components/ui/TopLoader';
-import CommandPalette from '@/components/ui/CommandPalette';
-import ToastProvider from '@/components/providers/ToastProvider';
-import ModalProvider from '@/components/providers/ModalProvider';
-import { GlobalFooter } from '@/components/shared/GlobalFooter';
 import { themeService } from '@/services/themeService';
+import { AppShell } from '@/components/layout/AppShell';
 
 export const metadata = {
   title: 'SwiftChain',
   description: 'Blockchain-Powered Logistics Platform',
+  manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/icons/swiftchain-icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/swiftchain-icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/icons/swiftchain-icon-192.png',
+  },
+};
+
+export const viewport = {
+  themeColor: '#0b1020',
 };
 
 export default function RootLayout({
@@ -29,33 +32,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ModalProvider>
-          <Providers>
-            <NotificationProvider>
-              <ToastProvider>
-                <OfflineBanner />
-                <div
-                  style={{
-                    position: 'fixed',
-                    right: '1rem',
-                    top: '1rem',
-                    zIndex: 50,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <NotificationCenter />
-                  <ThemeToggle />
-                </div>
-                <TopLoader />
-                <CommandPalette />
-                {children}
-                <GlobalFooter />
-              </ToastProvider>
-            </NotificationProvider>
-          </Providers>
-        </ModalProvider>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

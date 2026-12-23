@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { EVENTS, STATUS } from 'react-joyride';
 import { useOnboardingTour } from '@/hooks/useOnboardingTour';
 import { onboardingTourService } from '@/services/onboardingTourService';
@@ -22,10 +22,10 @@ describe('useOnboardingTour', () => {
     });
   });
 
-  it('should start running tour for first-time users', () => {
+  it('should start running tour for first-time users', async () => {
     const { result } = renderHook(() => useOnboardingTour());
 
-    expect(result.current.run).toBe(true);
+    await waitFor(() => expect(result.current.run).toBe(true));
     expect(result.current.stepIndex).toBe(0);
     expect(result.current.steps.length).toBeGreaterThan(0);
   });

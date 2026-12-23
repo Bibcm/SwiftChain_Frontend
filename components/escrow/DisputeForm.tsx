@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useRef, type ReactElement, type ChangeEvent } from 'react';
-import { AlertCircle, Upload, X, CheckCircle2 } from 'lucide-react';
+import { CircleAlert, Upload, X, CircleCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { ModalFocusTrap } from '@/components/shared/ModalFocusTrap';
 import {
   useDisputeForm,
   DisputeFormData,
@@ -44,39 +45,49 @@ const DISPUTE_REASONS = [
  * Confirmation Dialog Component - warns about funds being frozen
  */
 function ConfirmationDialog({
+  isOpen,
   reason,
   description,
   onConfirm,
   onCancel,
   isSubmitting,
 }: {
+  isOpen: boolean;
   reason: string;
   description: string;
   onConfirm: () => void;
   onCancel: () => void;
   isSubmitting: boolean;
 }): ReactElement {
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === overlayRef.current && !isSubmitting) onCancel();
-  };
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const reasonLabel =
     DISPUTE_REASONS.find((r) => r.value === reason)?.label || reason;
 
   return (
-    <div
-      ref={overlayRef}
-      onClick={handleOverlayClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirmation-modal-title"
-    >
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <>
+      {/* Backdrop overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isSubmitting) onCancel();
+          }}
+        />
+      )}
+
+      {/* Modal with focus trap */}
+      <ModalFocusTrap
+        ref={modalRef}
+        id="dispute-confirmation-modal"
+        isOpen={isOpen}
+        onClose={onCancel}
+        ariaLabelledBy="confirmation-modal-title"
+        className="fixed inset-0 z-50 flex items-center justify-center px-4"
+      >
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 mx-auto mb-4">
-          <AlertCircle className="h-8 w-8 text-amber-600" />
+          <CircleAlert className="h-8 w-8 text-amber-600" />
         </div>
 
         <h2
@@ -142,8 +153,9 @@ function ConfirmationDialog({
             )}
           </button>
         </div>
-      </div>
-    </div>
+        </div>
+      </ModalFocusTrap>
+    </>
   );
 }
 
@@ -160,7 +172,7 @@ function SuccessView({
   return (
     <div className="text-center py-12">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 mx-auto mb-4">
-        <CheckCircle2 className="h-8 w-8 text-green-600" />
+        <CircleCheck className="h-8 w-8 text-green-600" />
       </div>
       <h2 className="text-2xl font-bold text-gray-900 mb-2">
         Dispute Submitted
@@ -215,6 +227,7 @@ export default function DisputeForm({
 
   const [currentStep, setCurrentStep] = useState<FormStep>('dispute_reason');
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<OpenDisputeResponse | null>(
     null
   );
@@ -249,6 +262,9 @@ export default function DisputeForm({
 
     setUploadedFiles([...uploadedFiles, ...validFiles]);
     setValue('evidenceFiles', [...uploadedFiles, ...validFiles]);
+    if (validFiles.length > 0) {
+      setEvidenceError(null);
+    }
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -265,6 +281,13 @@ export default function DisputeForm({
     if (currentStep === 'dispute_reason') {
       setCurrentStep('evidence');
     } else if (currentStep === 'evidence') {
+      if (uploadedFiles.length === 0) {
+        setEvidenceError(
+          'Please attach at least one evidence file before submitting.'
+        );
+        return;
+      }
+      setEvidenceError(null);
       setCurrentStep('confirmation');
     }
   });
@@ -442,7 +465,7 @@ export default function DisputeForm({
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
               Evidence Files{' '}
-              <span className="text-gray-500">(optional, max 5 files)</span>
+              <span className="text-gray-500">(required, max 5 files)</span>
             </label>
 
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-500 transition">
@@ -503,6 +526,12 @@ export default function DisputeForm({
             )}
           </div>
 
+          {evidenceError && (
+            <p className="text-sm text-red-600" role="alert">
+              {evidenceError}
+            </p>
+          )}
+
           <div className="flex gap-3 pt-6">
             <button
               type="button"
@@ -527,6 +556,7 @@ export default function DisputeForm({
   if (currentStep === 'confirmation') {
     return (
       <ConfirmationDialog
+        isOpen={currentStep === 'confirmation'}
         reason={selectedReason}
         description={description}
         onConfirm={handleConfirmDispute}
