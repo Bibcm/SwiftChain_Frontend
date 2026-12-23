@@ -1,0 +1,67 @@
+# SwiftChain Frontend CODEOWNERS
+# This file defines which team members are responsible for specific areas of the codebase.
+# GitHub will request reviews from these users when pull requests modify files in their areas.
+
+# Default owners for all files
+* @SwiftChainn/frontend-team
+
+# Configuration and Infrastructure
+*.json @SwiftChainn/devops-team
+*.yaml @SwiftChainn/devops-team
+*.yml @SwiftChainn/devops-team
+tsconfig.* @SwiftChainn/frontend-team
+next.config.ts @SwiftChainn/frontend-team
+jest.* @SwiftChainn/frontend-team
+
+# GitHub workflows and CI/CD
+.github/workflows/ @SwiftChainn/devops-team
+.github/CODEOWNERS @SwiftChainn/devops-team
+
+# Core application files
+app/ @SwiftChainn/frontend-team
+middleware.ts @SwiftChainn/frontend-team
+
+# UI Components
+components/ @SwiftChainn/frontend-ui-team
+
+# State Management and Context
+context/ @SwiftChainn/frontend-team
+contexts/ @SwiftChainn/frontend-team
+store/ @SwiftChainn/frontend-team
+hooks/ @SwiftChainn/frontend-team
+
+# API and Service Layer
+services/ @SwiftChainn/frontend-api-team
+lib/ @SwiftChainn/frontend-api-team
+
+# Features and Feature Flags
+features/ @SwiftChainn/frontend-team
+
+# Type Definitions
+types/ @SwiftChainn/frontend-team
+
+# Configuration files
+config/ @SwiftChainn/frontend-team
+tooling/ @SwiftChainn/devops-team
+
+# Testing
+__tests__/ @SwiftChainn/qa-team
+__mocks__/ @SwiftChainn/qa-team
+cypress/ @SwiftChainn/qa-team
+
+# Localization
+locales/ @SwiftChainn/frontend-team
+
+# Public assets
+public/ @SwiftChainn/frontend-ui-team
+
+# Documentation
+docs/ @SwiftChainn/frontend-team
+*.md @SwiftChainn/frontend-team
+CONTRIBUTING.md @SwiftChainn/frontend-team
+
+# Root configuration
+.gitignore @SwiftChainn/devops-team
+.env.example @SwiftChainn/devops-team
+.prettierrc @SwiftChainn/frontend-team
+.npmrc @SwiftChainn/devops-team

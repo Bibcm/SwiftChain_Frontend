@@ -1,0 +1,141 @@
+name: Bug Report
+description: Report a bug to help us improve SwiftChain Frontend
+labels: ["bug", "triage"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! Please provide as much detail as possible to help us reproduce and fix the issue.
+
+  - type: checkboxes
+    id: prerequisites
+    attributes:
+      label: Prerequisites
+      description: Please ensure you have completed the following before submitting a bug report
+      options:
+        - label: I have checked existing issues to avoid duplicates
+          required: true
+        - label: I am using the latest version of the application
+          required: true
+        - label: I have verified this is a bug and not a feature request
+          required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of what the bug is
+      placeholder: "Example: The login form is not validating email addresses correctly..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Steps to reproduce the behavior
+      placeholder: |
+        1. Navigate to '...'
+        2. Click on '...'
+        3. Enter '...'
+        4. See error '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: Describe what should happen instead
+      placeholder: "The form should accept valid email addresses and proceed to the next step..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: Describe what is actually happening
+      placeholder: "The form shows an error message even for valid email addresses..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Videos
+      description: If applicable, add screenshots or videos to help explain the problem
+      placeholder: "Drag and drop images or paste video links here..."
+
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      description: Which browser are you using?
+      options:
+        - Chrome
+        - Firefox
+        - Safari
+        - Edge
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device Type
+      description: What device are you testing on?
+      options:
+        - Desktop
+        - Tablet
+        - Mobile
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating System
+      description: Which operating system are you using?
+      placeholder: "e.g., Windows 11, macOS 14, Ubuntu 22.04..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment Details
+      description: Provide any additional environment information
+      placeholder: |
+        - Node version: 
+        - Browser version: 
+        - Application version: 
+        - Any other relevant details:
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Error Messages
+      description: Paste any relevant logs, error messages, or console output
+      render: bash
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Add any other context about the problem here
+      placeholder: "This started happening after I updated to version X..."
+
+  - type: checkboxes
+    id: priority
+    attributes:
+      label: Priority Assessment
+      description: How critical is this issue?
+      options:
+        - label: Critical (application is broken or unusable)
+        - label: High (major feature is affected)
+        - label: Medium (some features are affected)
+        - label: Low (minor inconvenience or cosmetic issue)
