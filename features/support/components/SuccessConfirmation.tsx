@@ -1,3 +1,8 @@
+'use client';
+
+import { useLanguage } from '@/hooks/useLanguage';
+import { t } from '@/lib/languageService';
+
 interface SuccessConfirmationProps {
   ticketId: string | null;
   onReset: () => void;
@@ -10,6 +15,8 @@ export function SuccessConfirmation({
   ticketId,
   onReset,
 }: SuccessConfirmationProps) {
+  const { locale } = useLanguage();
+
   return (
     <div
       style={{
@@ -53,10 +60,10 @@ export function SuccessConfirmation({
           marginBottom: '0.75rem',
         }}
       >
-        Ticket Submitted!
+        {t('ticketSubmitted', locale)}
       </h2>
       <p style={{ color: '#6b7280', marginBottom: '0.5rem' }}>
-        Your support request has been received.
+        {t('supportRequestReceived', locale)}
       </p>
       {ticketId && (
         <p
@@ -67,7 +74,7 @@ export function SuccessConfirmation({
             fontSize: '0.9rem',
           }}
         >
-          Ticket ID: {ticketId}
+          {t('ticketIdLabel', locale, { ticketId })}
         </p>
       )}
       <button
@@ -84,7 +91,7 @@ export function SuccessConfirmation({
           fontSize: '0.95rem',
         }}
       >
-        Submit Another Request
+        {t('submitAnotherRequest', locale)}
       </button>
     </div>
   );

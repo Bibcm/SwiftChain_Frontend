@@ -6,8 +6,8 @@ const mockUseContactForm = jest.fn();
 jest.mock('@/hooks/useContactForm', () => ({
   useContactForm: () => mockUseContactForm(),
   SUPPORT_CATEGORIES: [
-    { value: 'general', label: 'General Enquiry' },
-    { value: 'technical', label: 'Technical Issue' },
+    { value: 'general', labelKey: 'categoryGeneral' },
+    { value: 'technical', labelKey: 'categoryTechnical' },
   ],
 }));
 

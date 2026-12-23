@@ -8,14 +8,6 @@ export interface LanguageContextValue {
   setLocale: (locale: Locale) => void;
 }
 
-export const LANGUAGE_LABELS: Record<Locale, string> = {
-  en: 'English',
-  pcm: 'Pidgin',
-  ha: 'Hausa',
-  yo: 'Yoruba',
-  ig: 'Igbo', 
-};
-
 export const LanguageContext = createContext<LanguageContextValue>({
   locale: 'en',
   setLocale: () => {},

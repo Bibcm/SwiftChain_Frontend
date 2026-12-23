@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,30 +8,35 @@ import {
   type ContactResponse,
   type SupportCategory,
 } from '@/services/contactService';
+import { useLanguage } from '@/hooks/useLanguage';
+import { t, type TranslationKey } from '@/lib/languageService';
 
-export const SUPPORT_CATEGORIES: { value: SupportCategory; label: string }[] =
-  [
-    { value: 'general', label: 'General Enquiry' },
-    { value: 'billing', label: 'Billing & Payments' },
-    { value: 'technical', label: 'Technical Issue' },
-    { value: 'delivery', label: 'Delivery Problem' },
-    { value: 'account', label: 'Account Support' },
-  ];
+export const SUPPORT_CATEGORIES: { value: SupportCategory; labelKey: TranslationKey }[] = [
+  { value: 'general', labelKey: 'categoryGeneral' },
+  { value: 'billing', labelKey: 'categoryBilling' },
+  { value: 'technical', labelKey: 'categoryTechnical' },
+  { value: 'delivery', labelKey: 'categoryDelivery' },
+  { value: 'account', labelKey: 'categoryAccount' },
+];
 
-export const contactFormSchema = z.object({
-  subject: z
-    .string()
-    .min(5, 'Subject must be at least 5 characters')
-    .max(100, 'Subject must be under 100 characters'),
-  category: z.enum(
-    ['general', 'billing', 'technical', 'delivery', 'account'],
-    { error: 'Please select a category' },
-  ),
-  message: z
-    .string()
-    .min(20, 'Message must be at least 20 characters')
-    .max(2000, 'Message must be under 2000 characters'),
-});
+export function createContactFormSchema(locale: Parameters<typeof t>[1] = 'en') {
+  return z.object({
+    subject: z
+      .string()
+      .min(5, t('subjectTooShort', locale))
+      .max(100, t('subjectTooLong', locale)),
+    category: z.enum(
+      ['general', 'billing', 'technical', 'delivery', 'account'],
+      { error: t('categoryRequired', locale) },
+    ),
+    message: z
+      .string()
+      .min(20, t('messageTooShort', locale))
+      .max(2000, t('messageTooLong', locale)),
+  });
+}
+
+export const contactFormSchema = createContactFormSchema();
 
 export type ContactFormValues = z.infer<typeof contactFormSchema>;
 
@@ -56,6 +61,8 @@ const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'application/pdf'
  * and manages success/error state.
  */
 export function useContactForm(): UseContactFormReturn {
+  const { locale } = useLanguage();
+  const schema = useMemo(() => createContactFormSchema(locale), [locale]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [ticketId, setTicketId] = useState<string | null>(null);
@@ -63,7 +70,7 @@ export function useContactForm(): UseContactFormReturn {
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
   const form = useForm<ContactFormValues>({
-    resolver: zodResolver(contactFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       subject: '',
       category: undefined,
@@ -72,6 +79,10 @@ export function useContactForm(): UseContactFormReturn {
     mode: 'onSubmit',
   });
 
+  useEffect(() => {
+    form.clearErrors();
+  }, [form.clearErrors, locale]);
+
   const handleAttachmentChange = useCallback((file: File | null) => {
     setAttachmentError(null);
     if (!file) {
@@ -79,15 +90,15 @@ export function useContactForm(): UseContactFormReturn {
       return;
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setAttachmentError('Only PNG, JPG, GIF, or PDF files are allowed');
+      setAttachmentError(t('attachmentTypeError', locale));
       return;
     }
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      setAttachmentError(`File size must be under ${MAX_FILE_SIZE_MB}MB`);
+      setAttachmentError(t('attachmentSizeError', locale, { size: MAX_FILE_SIZE_MB }));
       return;
     }
     setAttachment(file);
-  }, []);
+  }, [locale]);
 
   const encodeToBase64 = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {

@@ -1,6 +1,8 @@
 'use client';
 
 import { useContactForm, SUPPORT_CATEGORIES } from '@/hooks/useContactForm';
+import { useLanguage } from '@/hooks/useLanguage';
+import { t } from '@/lib/languageService';
 import { SuccessConfirmation } from './SuccessConfirmation';
 
 /**
@@ -9,6 +11,7 @@ import { SuccessConfirmation } from './SuccessConfirmation';
  * On success, renders SuccessConfirmation in place of the form.
  */
 export function ContactForm() {
+  const { locale } = useLanguage();
   const {
     form,
     isSubmitting,
@@ -65,12 +68,12 @@ export function ContactForm() {
       {/* Subject */}
       <div>
         <label htmlFor="subject" style={labelStyle}>
-          Subject <span style={{ color: '#ef4444' }}>*</span>
+          {t('subjectLabel', locale)} <span style={{ color: '#ef4444' }}>*</span>
         </label>
         <input
           id="subject"
           type="text"
-          placeholder="Brief description of your issue"
+          placeholder={t('subjectPlaceholder', locale)}
           style={fieldStyle}
           aria-invalid={!!errors.subject}
           aria-describedby={errors.subject ? 'subject-error' : undefined}
@@ -86,7 +89,7 @@ export function ContactForm() {
       {/* Category */}
       <div>
         <label htmlFor="category" style={labelStyle}>
-          Category <span style={{ color: '#ef4444' }}>*</span>
+          {t('categoryLabel', locale)} <span style={{ color: '#ef4444' }}>*</span>
         </label>
         <select
           id="category"
@@ -95,10 +98,10 @@ export function ContactForm() {
           aria-describedby={errors.category ? 'category-error' : undefined}
           {...register('category')}
         >
-          <option value="">Select a category</option>
+          <option value="">{t('categoryPlaceholder', locale)}</option>
           {SUPPORT_CATEGORIES.map((cat) => (
             <option key={cat.value} value={cat.value}>
-              {cat.label}
+              {t(cat.labelKey, locale)}
             </option>
           ))}
         </select>
@@ -112,12 +115,12 @@ export function ContactForm() {
       {/* Message */}
       <div>
         <label htmlFor="message" style={labelStyle}>
-          Message <span style={{ color: '#ef4444' }}>*</span>
+          {t('messageLabel', locale)} <span style={{ color: '#ef4444' }}>*</span>
         </label>
         <textarea
           id="message"
           rows={6}
-          placeholder="Describe your issue in detail (minimum 20 characters)"
+          placeholder={t('messagePlaceholder', locale)}
           style={{ ...fieldStyle, resize: 'vertical' }}
           aria-invalid={!!errors.message}
           aria-describedby={errors.message ? 'message-error' : undefined}
@@ -133,9 +136,9 @@ export function ContactForm() {
       {/* Attachment */}
       <div>
         <label htmlFor="attachment" style={labelStyle}>
-          Attachment{' '}
+          {t('attachmentLabel', locale)}{' '}
           <span style={{ color: '#9ca3af', fontWeight: 400 }}>
-            (optional — PNG, JPG, GIF, PDF up to 5MB)
+            {t('attachmentHint', locale)}
           </span>
         </label>
         <input
@@ -149,7 +152,7 @@ export function ContactForm() {
         />
         {attachment && (
           <p style={{ color: '#6b7280', fontSize: '0.8rem', marginTop: '0.25rem' }}>
-            Selected: {attachment.name}
+            {t('selectedFile', locale, { fileName: attachment.name })}
           </p>
         )}
         {attachmentError && (
@@ -175,7 +178,9 @@ export function ContactForm() {
           transition: 'background 0.2s',
         }}
       >
-        {isSubmitting ? 'Submitting…' : 'Submit Support Request'}
+        {isSubmitting
+          ? t('submitting', locale)
+          : t('submitSupportRequest', locale)}
       </button>
     </form>
   );

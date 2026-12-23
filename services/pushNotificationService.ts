@@ -1,4 +1,5 @@
 import { apiClient } from '@/services/api';
+import { serviceWorkerService } from '@/services/serviceWorkerService';
 
 interface PushConfiguration {
   publicKey: string;
@@ -18,10 +19,11 @@ function decodeApplicationServerKey(value: string): ArrayBuffer {
 
 export const pushNotificationService = {
   async registerServiceWorker(): Promise<ServiceWorkerRegistration> {
-    if (!('serviceWorker' in navigator)) {
-      throw new Error('Service workers are not supported in this browser');
+    const registration = await serviceWorkerService.register();
+    if (!registration) {
+      throw new Error('Service workers are unavailable in this browser or environment');
     }
-    return navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+    return registration;
   },
 
   async requestPermission(): Promise<NotificationPermission> {
