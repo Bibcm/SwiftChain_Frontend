@@ -85,6 +85,37 @@ describe('QrScanner - Camera Permissions', () => {
     expect(alert).toBeInTheDocument();
   });
   
+  it('renders a dedicated permission-denied panel that links to browser permission settings help', async () => {
+    const permissionDeniedError = new Error('Permission denied');
+    permissionDeniedError.name = 'NotAllowedError';
+    (navigator.mediaDevices.getUserMedia as jest.Mock).mockRejectedValueOnce(permissionDeniedError);
+
+    renderWithClient(<QrScanner />);
+
+    const fallback = await screen.findByTestId('qr-camera-permission-fallback');
+    expect(fallback).toHaveAttribute('role', 'alert');
+
+    const helpLink = screen.getByRole('link', { name: /how to allow camera access in/i });
+    expect(helpLink).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
+    expect(helpLink).toHaveAttribute('target', '_blank');
+    expect(helpLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // Only one retry control is offered while the fallback is shown
+    expect(screen.getAllByRole('button', { name: /retry/i })).toHaveLength(1);
+  });
+
+  it('does not offer the browser settings link when the camera fails for another reason', async () => {
+    const noDeviceError = new Error('Requested device not found');
+    noDeviceError.name = 'NotFoundError';
+    (navigator.mediaDevices.getUserMedia as jest.Mock).mockRejectedValueOnce(noDeviceError);
+
+    renderWithClient(<QrScanner />);
+
+    await screen.findByText(/No camera device found\./i);
+    expect(screen.queryByTestId('qr-camera-permission-fallback')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /how to allow camera access in/i })).not.toBeInTheDocument();
+  });
+
   it('successfully initializes the camera when permissions are granted', async () => {
     const mockStream = {
       getTracks: () => [{ stop: jest.fn() }],
